@@ -235,9 +235,10 @@ export default function ConceptStudioPage({ seed = null }) {
                 <div><span>Payback</span><strong>{plan.paybackYears} anos</strong></div>
               </div>
               <div className="cost-breakdown">
-                <Metric label="Valor potencial de venda" value={money(plan.saleValue)} />
+                <Metric label="Valor potencial de venda (estimativa)" value={money(plan.saleValue)} />
                 <Metric label="Aluguel potencial mensal" value={money(plan.monthlyRent)} />
                 <Metric label="Ocupacao estimada" value={`${number(plan.occupancy, 1)}%`} />
+                {plan.provenance && <small style={{ gridColumn: '1 / -1', color: '#92400E' }}>Fonte do valor de venda: {plan.provenance.saleValue} · confiança {plan.provenance.confidence}. Custo: {plan.provenance.costPerM2}.</small>}
               </div>
               {plan.riskAdjustment && <div className="price-model-note"><span>Ajuste territorial: {plan.riskAdjustment.label}</span><strong>Fator {plan.riskAdjustment.factor}</strong><small>{plan.riskAdjustment.reason}</small></div>}
             </>

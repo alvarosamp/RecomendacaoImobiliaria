@@ -65,7 +65,7 @@ def _priority(score: float, risk: str) -> str:
 
 def _priority_thresholds() -> dict[str, float]:
     try:
-        raw = json.loads((Path("config") / "scoring_weights.json").read_text(encoding="utf-8"))
+        raw = json.loads((Path(__file__).resolve().parents[2] / "config" / "scoring_weights.json").read_text(encoding="utf-8"))
         values = raw.get("priority_thresholds", {})
         return {"high": float(values.get("high", 70)), "medium": float(values.get("medium", 50))}
     except (OSError, ValueError, json.JSONDecodeError):

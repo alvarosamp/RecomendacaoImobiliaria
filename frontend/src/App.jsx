@@ -23,8 +23,9 @@ const PublicDiagnosisPage = lazy(() => import('./pages/PublicDiagnosisPage'))
 const LandStudyPage = lazy(() => import('./pages/LandStudyPage'))
 const DecisionCasePage = lazy(() => import('./pages/DecisionCasePage'))
 const CaseStudyPage = lazy(() => import('./pages/CaseStudyPage'))
+const WarehousesPage = lazy(() => import('./pages/WarehousesPage'))
 const HelpDialog = lazy(() => import('./components/HelpDialog'))
-const INDEPENDENT_PAGES = ['home', 'cases', 'teams', 'project-compare', 'government', 'study', 'leads', 'valuation', 'concept']
+const INDEPENDENT_PAGES = ['warehouses', 'home', 'cases', 'teams', 'project-compare', 'government', 'study', 'leads', 'valuation', 'concept']
 
 // ── SVG Icons ──────────────────────────────────────────
 function IconMap() {
@@ -124,7 +125,7 @@ function IconLegal() {
 
 // ── Nav groups ──────────────────────────────────────────
 const NAV_GROUPS = [
-  { label: 'Ambiente de trabalho', items: [{ id: 'home', label: 'Início', Icon: IconOpp }, { id: 'cases', label: 'Minhas análises', Icon: IconReports }, { id: 'teams', label: 'Equipes e acesso', Icon: IconLead }] },
+  { label: 'Ambiente de trabalho', items: [{ id: 'warehouses', label: 'Galpões', Icon: IconMap }, { id: 'home', label: 'Início', Icon: IconOpp }, { id: 'cases', label: 'Minhas análises', Icon: IconReports }, { id: 'teams', label: 'Equipes e acesso', Icon: IconLead }] },
   {
     label: 'Análise territorial',
     items: [
@@ -155,7 +156,7 @@ const PROFILE_CONFIG = {
   investidor: {
     label: 'Investidor',
     defaultPage: 'home',
-    pages: ['home', 'teams', 'study', 'project-compare', 'opportunities', 'map', 'legal', 'score', 'compare', 'reports', 'valuation', 'case-study'],
+    pages: ['home', 'warehouses', 'teams', 'study', 'project-compare', 'opportunities', 'map', 'legal', 'score', 'compare', 'reports', 'valuation', 'case-study'],
   },
   corretor: {
     label: 'Corretor',
@@ -168,12 +169,12 @@ const PROFILE_CONFIG = {
     pages: ['home', 'teams', 'study', 'project-compare', 'opportunities', 'map', 'legal', 'score', 'compare', 'reports', 'concept', 'case-study'],
   },
   construtora: {
-    label: 'Construtora', defaultPage: 'home',
-    pages: ['home', 'teams', 'study', 'project-compare', 'map', 'legal', 'concept', 'compare', 'reports', 'score'],
+    label: 'Construtora', defaultPage: 'warehouses',
+    pages: ['home', 'warehouses', 'teams', 'study', 'project-compare', 'map', 'legal', 'concept', 'compare', 'reports', 'score'],
   },
   empreendedor: {
     label: 'Empreendedor', defaultPage: 'home',
-    pages: ['home', 'teams', 'study', 'project-compare', 'commerce', 'map', 'legal', 'compare', 'reports', 'score'],
+    pages: ['home', 'warehouses', 'teams', 'study', 'project-compare', 'commerce', 'map', 'legal', 'compare', 'reports', 'score'],
   },
   governo: {
     label: 'Poder Público',
@@ -488,6 +489,7 @@ export default function App() {
             {page === 'legal'         && <LegalAuditPage scores={scores} />}
             {page === 'project-compare' && <ProjectComparePage />}
             {page === 'teams' && <TeamsPage />}
+            {page === 'warehouses' && <WarehousesPage />}
             {page === 'cases' && <DecisionCasePage key={profile+casesEntry+casesNavigation} initialView={casesEntry} initialKind={casesKind} onHelp={openGuide} profile={profile} scores={scores} onStudyStateChange={onStudyStateChange} onOpenProjects={()=>navigatePage('study')} />}
             {page === 'government' && <PublicDiagnosisPage scores={scores} timeDates={timeDates} timeRecords={timeRecords} selectedDate={selectedDate} onDateChange={setSelectedDate} />}
             {page === 'study' && <LandStudyPage workspaceProfile={profile} onStudyStateChange={onStudyStateChange} scores={scores} timeDates={timeDates} timeRecords={timeRecords} selectedDate={selectedDate} onDateChange={setSelectedDate} />}

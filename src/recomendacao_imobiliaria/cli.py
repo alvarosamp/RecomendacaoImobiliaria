@@ -109,6 +109,15 @@ def main() -> None:
     change_parser.add_argument("--after", type=int, required=True, help="Ano posterior.")
     change_parser.add_argument("--validate", action="store_true", help="Compara com mapa anual de cobertura independente (ate 2023).")
     change_parser.add_argument("--output-dir", default=None, help="Pasta para a mascara em GeoTIFF e o cache das composicoes.")
+    wh = subparsers.add_parser("detect-warehouses", help="Galpoes novos (pegadas MS/OSM + Sentinel-2 + CNAE opcional).")
+    wh.add_argument("--before", type=int, required=True)
+    wh.add_argument("--after", type=int, required=True)
+    wh.add_argument("--bbox", nargs=4, type=float, default=None, metavar=("OESTE", "SUL", "LESTE", "NORTE"))
+    wh.add_argument("--cnae-csv", default=None, help="CSV cnpj,cnae,lat,lon (Receita geocodificada).")
+    wh.add_argument("--output-dir", default=None)
+    wh.add_argument("--write-db", action="store_true", help="Grava serie em geo.warehouse_h3.")
+    iw = subparsers.add_parser("import-warehouses", help="Importa o GeoJSON de galpoes e as rodovias principais (OSM).")
+    iw.add_argument("--geojson", required=True)
     train_change_parser = subparsers.add_parser(
         "train-change-model",
         help="Treina o classificador de mudanca (nivel 'provavel') contra o mapa de referencia e grava em config/change_model.",
@@ -477,6 +486,15 @@ def main() -> None:
         print(f"Feicoes oficiais de suscetibilidade importadas: {count}.")
         return
 
+    if args.command == "import-warehouses":
+        from .warehouse_site import import_footprints, import_main_roads
+        print(f"Galpoes: {import_footprints(args.geojson)}; vias principais: {import_main_roads()}")
+        return
+    if args.command == "detect-warehouses":
+        from .warehouse_detection import run_for_city
+        print(json.dumps(run_for_city(args.before, args.after, bbox=args.bbox, cnae_csv=args.cnae_csv,
+                                      output_dir=args.output_dir, write_db=args.write_db), indent=2, default=str))
+        return
     if args.command == "detect-change":
         from .change_detection import run_change_detection
         result = run_change_detection(args.before, args.after, validate=args.validate, output_dir=args.output_dir)

@@ -87,3 +87,16 @@ class PriceFallbackTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_concept_margin_can_be_negative_and_risk_applied_once():
+    from api.routes.concept import ConceptInput, _plan, _scenario, SCENARIOS
+    base = dict(lotArea=300, buildArea=250, finish="alto", residentialScore=10, commercialScore=10)
+    plan = _plan(ConceptInput(**base))
+    assert plan["grossMargin"] < 0  # sem piso artificial de +5%
+    assert "ESTIMATIVA" in plan["provenance"]["saleValue"]
+    calm = _plan(ConceptInput(**base, riskAlert="baixo", riskConfidence=0.8))
+    high = _plan(ConceptInput(**base, riskAlert="alto", riskConfidence=0.8))
+    assert abs(high["saleValue"] / calm["saleValue"] - 0.82) < 0.01  # um unico fator de risco
+    s1 = _scenario(ConceptInput(**base), "casa", SCENARIOS["casa"])
+    assert s1["estimatedSale"] != round(s1["cost"] * 1.18)  # nao e custo x constante

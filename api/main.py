@@ -8,7 +8,7 @@ import logging
 import time
 from uuid import uuid4
 
-from .routes import scores, predict, mlops, indices, pipeline, analytics, auth, concept, leads, legal, market, projects, government, organizations, cases
+from .routes import scores, predict, mlops, indices, pipeline, analytics, auth, concept, leads, legal, market, projects, government, organizations, cases, warehouses
 from recomendacao_imobiliaria.config import load_settings
 
 app = FastAPI(title="Recomendacao Imobiliaria API", version="1.0.0")
@@ -82,6 +82,7 @@ app.include_router(organizations.router, prefix="/api", dependencies=authenticat
 app.include_router(projects.router, prefix="/api", dependencies=authenticated)
 app.include_router(market.router,   prefix="/api", dependencies=authenticated)
 app.include_router(cases.router, prefix="/api", dependencies=authenticated)
+app.include_router(warehouses.router, prefix="/api", dependencies=authenticated)
 
 
 @app.get("/health")

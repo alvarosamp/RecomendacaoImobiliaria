@@ -39,9 +39,9 @@ ZONE_LIQUIDITY = {
 }
 
 SCENARIOS = {
-    "casa": {"area_factor": 0.55, "floors": 1, "rent_factor": 0.0048, "sale_factor": 1.18},
-    "predio_pequeno": {"area_factor": 1.65, "floors": 4, "rent_factor": 0.0062, "sale_factor": 1.34},
-    "uso_misto": {"area_factor": 1.2, "floors": 3, "rent_factor": 0.0072, "sale_factor": 1.42},
+    "casa": {"area_factor": 0.55, "floors": 1, "rent_factor": 0.0048},
+    "predio_pequeno": {"area_factor": 1.65, "floors": 4, "rent_factor": 0.0062},
+    "uso_misto": {"area_factor": 1.2, "floors": 3, "rent_factor": 0.0072},
 }
 
 
@@ -85,10 +85,7 @@ def _liquidity_factor(data: ConceptInput) -> float:
         if zone.startswith(prefix):
             factor = value
             break
-    if data.riskLevel == "baixo":
-        factor += 0.04
-    elif data.riskLevel == "alto":
-        factor -= 0.12
+    # Risco NAO entra aqui: e aplicado uma unica vez em _plan (_risk_adjustment).
     try:
         growth = float(data.growthSignal or 0)
     except (TypeError, ValueError):
@@ -121,8 +118,8 @@ def _market_price_estimate(data: ConceptInput, build_area: float, total_cost: fl
         base_m2 *= 1.22
     elif data.finish == "economico":
         base_m2 *= 0.88
-    market = build_area * base_m2 * _liquidity_factor(data)
-    return max(total_cost * 1.05, market)
+    # Sem piso: se o mercado estimado nao cobre o custo, a margem negativa deve aparecer.
+    return build_area * base_m2 * _liquidity_factor(data)
 
 
 def _build_prompt(data: ConceptInput, view: str = "fachada", variation: bool = False) -> str:
@@ -182,13 +179,12 @@ def _plan(data: ConceptInput) -> dict[str, Any]:
     months = max(6, round(build_area / 28) + int(data.floors or 1))
     occupancy = min(85, (build_area / lot_area) * 100)
     potential = ((data.residentialScore if data.residentialScore is not None else 55) * 0.55) + ((data.commercialScore if data.commercialScore is not None else 45) * 0.35)
-    if data.riskLevel == "alto":
-        potential *= 0.82
     risk_adjustment = _risk_adjustment(data)
     viability = max(0, min(100, ((potential * 0.72) + ((100 - min(100, occupancy)) * 0.18) + 10) * float(risk_adjustment["factor"])))
     sale_value = _market_price_estimate(data, build_area, total) * float(risk_adjustment["factor"])
     liquidity = _liquidity_factor(data)
-    monthly_rent = sale_value * (0.0042 + (data.commercialScore or 0) / 100 * 0.0022) * liquidity
+    commercial = data.commercialScore if data.commercialScore is not None else 45
+    monthly_rent = sale_value * (0.0042 + commercial / 100 * 0.0022) * liquidity
     gross_margin = (sale_value - total) / max(total, 1)
 
     return {
@@ -206,6 +202,13 @@ def _plan(data: ConceptInput) -> dict[str, Any]:
         "liquidityFactor": round(liquidity, 2),
         "grossMargin": round(gross_margin * 100, 1),
         "riskAdjustment": risk_adjustment,
+        "provenance": {
+            "costPerM2": f"CUB de referencia R$ {DEFAULT_CUB_M2:,.0f}/m2 (CONSTRUCTION_CUB_M2) x fator de acabamento; confirme o CUB do mes no Sinduscon-MG",
+            "saleValue": ("preco informado/modelo de precos" if data.predictedMarketPrice and data.predictedMarketPrice > 0
+                          else "ESTIMATIVA heuristica (CUB x score de localizacao x liquidez da zona), sem comparaveis de mercado"),
+            "monthlyRent": "ESTIMATIVA: rendimento mensal fixo de 0,42%-0,64% sobre o valor de venda",
+            "confidence": "media" if data.predictedMarketPrice and data.predictedMarketPrice > 0 else "baixa",
+        },
         "schedule": [
             {"label": "Estudo e anteprojeto", "weeks": "2-4 semanas"},
             {"label": "Projetos e aprovacoes", "weeks": "6-10 semanas"},
@@ -234,7 +237,8 @@ def _scenario(data: ConceptInput, key: str, cfg: dict[str, float]) -> dict[str, 
     local = ConceptInput(**raw)
     plan = _plan(local)
     total = plan["total"]
-    sale = total * cfg["sale_factor"]
+    # Venda vem da estimativa de mercado (nao do custo x fator, que tornava o ROI circular).
+    sale = plan["saleValue"]
     rent = sale * cfg["rent_factor"]
     return {
         "id": key,
@@ -247,6 +251,8 @@ def _scenario(data: ConceptInput, key: str, cfg: dict[str, float]) -> dict[str, 
         "estimatedRent": round(rent),
         "roiYear": round((rent * 12) / max(total, 1) * 100, 1),
         "viabilityScore": plan["viabilityScore"],
+        "grossMargin": plan["grossMargin"],
+        "provenance": plan["provenance"],
     }
 
 

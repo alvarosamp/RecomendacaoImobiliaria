@@ -118,12 +118,41 @@ def terrain_rows(h3_ids, raster: np.ndarray, lons: np.ndarray, lats: np.ndarray,
     return rows
 
 
-def collect_dem_slope_for_grid(output_csv: str = "data/risk_dem_inputs.csv", settings=None) -> str:
-    """Baixa o DEM da area do grid H3 e exporta metricas de relevo por celula."""
+ANADEM_TILE_URL = "https://metadados.snirh.gov.br/files/anadem_v1_tiles/anadem_v1_{tile}.tif"
+
+
+def mgrs_zone_band(lon: float, lat: float) -> str:
+    """Zona e banda MGRS (ex.: 23K), que nomeia os tiles do ANADEM."""
+    bands = "CDEFGHJKLMNPQRSTUVWX"
+    return f"{int((lon + 180) // 6) + 1}{bands[int((lat + 80) // 8)]}"
+
+
+def read_anadem(bbox: list[float]):
+    """Le so a janela do bbox nos tiles do ANADEM (leitura parcial por HTTP Range)."""
+    import rasterio
+    from rasterio.windows import from_bounds
+
+    tiles = {mgrs_zone_band(x, y) for x in (bbox[0], bbox[2]) for y in (bbox[1], bbox[3])}
+    if len(tiles) != 1:
+        raise RuntimeError(f"Area cruza tiles ANADEM {sorted(tiles)}; mosaico ainda nao implementado.")
+    url = ANADEM_TILE_URL.format(tile=tiles.pop())
+    with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"), rasterio.open(f"/vsicurl/{url}") as src:
+        window = from_bounds(*bbox, transform=src.transform).round_offsets().round_lengths()
+        raster = src.read(1, window=window, masked=True).filled(np.nan).astype("float64")
+        transform = src.window_transform(window)
+        resolution = src.res[0]
+    lons = transform.c + (np.arange(raster.shape[1]) + 0.5) * transform.a
+    lats = transform.f + (np.arange(raster.shape[0]) + 0.5) * transform.e
+    return raster, lons, lats, resolution, url
+
+
+def collect_dem_slope_for_grid(output_csv: str = "data/risk_dem_inputs.csv", settings=None, source: str = "cop-dem") -> str:
+    """Le o DEM da area do grid H3 e exporta metricas de relevo por celula.
+
+    ``source``: ``cop-dem`` (Copernicus GLO-30, superficie) ou ``anadem``
+    (ANA/UFRGS, terreno sem o vies da vegetacao; predios continuam).
+    """
     import h3
-    import planetary_computer
-    import pystac_client
-    import stackstac
     from sqlalchemy import text
 
     from .config import load_settings
@@ -137,6 +166,17 @@ def collect_dem_slope_for_grid(output_csv: str = "data/risk_dem_inputs.csv", set
     pad = 0.01
     bbox = [min(p[1] for p in points) - pad, min(p[0] for p in points) - pad,
             max(p[1] for p in points) + pad, max(p[0] for p in points) + pad]
+    if source == "anadem":
+        raster, xs, ys, resolution, _ = read_anadem(bbox)
+        rows = terrain_rows(h3_ids, raster, xs, ys, resolution)
+        output = Path(output_csv)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame(rows).to_csv(output, index=False)
+        return str(output)
+    import planetary_computer
+    import pystac_client
+    import stackstac
+
     catalog = pystac_client.Client.open("https://planetarycomputer.microsoft.com/api/stac/v1", modifier=planetary_computer.sign_inplace)
     items = list(catalog.search(collections=["cop-dem-glo-30"], bbox=bbox).items())
     if not items:

@@ -3908,3 +3908,12 @@ body {
 }
 
 @media (max-width: 900px) { .warehouse-grid { grid-template-columns: 1fr !important; } }
+
+.print-only { display: none; }
+@media print {
+  body:has(#site-sheet) * { visibility: hidden; }
+  #site-sheet, #site-sheet * { visibility: visible; }
+  #site-sheet { position: absolute; inset: 0 auto auto 0; width: 100%; box-shadow: none; border: 0; }
+  #site-sheet .print-only { display: block; }
+  #site-sheet .no-print, #site-sheet label { display: none !important; }
+}

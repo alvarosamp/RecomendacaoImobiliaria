@@ -125,7 +125,7 @@ function IconLegal() {
 
 // ── Nav groups ──────────────────────────────────────────
 const NAV_GROUPS = [
-  { label: 'Ambiente de trabalho', items: [{ id: 'warehouses', label: 'Galpões', Icon: IconMap }, { id: 'home', label: 'Início', Icon: IconOpp }, { id: 'cases', label: 'Minhas análises', Icon: IconReports }, { id: 'teams', label: 'Equipes e acesso', Icon: IconLead }] },
+  { label: 'Ambiente de trabalho', items: [{ id: 'warehouses', label: 'Onde construir', Icon: IconMap }, { id: 'home', label: 'Início', Icon: IconOpp }, { id: 'cases', label: 'Minhas análises', Icon: IconReports }, { id: 'teams', label: 'Equipes e acesso', Icon: IconLead }] },
   {
     label: 'Análise territorial',
     items: [

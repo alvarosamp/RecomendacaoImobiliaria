@@ -1,11 +1,13 @@
-"""Leitura de galpoes para construtor: plano diretor, risco oficial, acesso e demanda.
+"""Avaliacao de terreno para construtor: plano diretor, risco oficial, acesso e demanda.
 
-Responde, em linguagem simples e com fonte em cada item:
-* "Pode construir galpão aqui?" (zoneamento do PDPA, Lei 6.476/2021)
+Vale para qualquer obra (residencial, comercial, misto ou galpao/industria) e
+responde, em linguagem simples e com fonte em cada item:
+* "O plano diretor permite este uso aqui?" (zoneamento do PDPA, Lei 6.476/2021)
+* "Quanto posso construir?" (taxa de ocupacao e coeficiente de aproveitamento)
 * "O terreno ajuda?" (carta SGB/CPRM, declividade do DEM)
-* "Faz sentido logistico?" (distancia a rodovia, galpoes novos por perto)
+* "A localizacao faz sentido?" (acesso a via principal; para galpao, demanda logistica)
 
-Nada aqui substitui consulta prévia na prefeitura nem projeto: e triagem.
+Nada aqui substitui consulta previa na prefeitura nem projeto: e triagem.
 """
 from __future__ import annotations
 
@@ -14,60 +16,85 @@ from pathlib import Path
 
 from .plan_director import evaluate_plan_compatibility, normalize_zone
 
+USES = {
+    "residencial": "residencial",
+    "comercial": "comercial",
+    "misto": "uso misto",
+    "industrial": "galpão/indústria",
+}
 PORTE_ZONES = {"ZEP", "ZEEP"}
 ROAD_GOOD_M, ROAD_FAR_M = 2_000, 6_000
 DEMAND_RADIUS_M = 3_000
 
 SOURCES = {
     "zoneamento": "Prefeitura de Pouso Alegre - PDPA, Lei 6.476/2021, Mapa 4 (KML oficial) e Anexos 6, 8 e 9",
-    "risco": "SGB/CPRM - Cartas de suscetibilidade a movimentos gravitacionais de massa e inundacao",
-    "relevo": "Copernicus DEM GLO-30 (Planetary Computer); e DSM, superestima declividade sob predios e arvores",
+    "risco": "SGB/CPRM - Cartas de suscetibilidade a movimentos gravitacionais de massa e inundação",
+    "relevo": "Copernicus DEM GLO-30 (Planetary Computer); é modelo de superfície e superestima a declividade sob prédios e árvores",
     "rodovias": "OpenStreetMap (highway=motorway|trunk|primary)",
-    "galpoes": "Microsoft Global ML Building Footprints + OSM + Sentinel-2 (deteccao Urbia)",
+    "galpoes": "Microsoft Global ML Building Footprints + OSM + Sentinel-2 + CNPJ da Receita (detecção Urbia)",
 }
 
 
-def zoning_verdict(zone: str | None) -> dict:
-    """Semaforo de uso industrial/galpão para a zona do PDPA."""
+def _range(params: dict, key: str):
+    value = params.get(key) if params.get(key) is not None else params.get(f"{key}_range")
+    if value is None:
+        return None
+    return (value, value) if isinstance(value, (int, float)) else tuple(value)
+
+
+def zoning_verdict(zone: str | None, use: str = "industrial") -> dict:
+    """Semáforo do uso pretendido para a zona do PDPA."""
+    label = USES.get(use, use)
     key = normalize_zone(zone) if zone else None
     if not key:
         return {"status": "verificar", "zone": None, "label": "Fora das zonas urbanas mapeadas",
                 "text": "O ponto não cai em nenhuma zona do Mapa 4. Pode ser área rural ou de expansão: confirme na prefeitura.",
                 "source": SOURCES["zoneamento"], "confidence": "media", "parameters": {}}
-    decision = evaluate_plan_compatibility(key, "industrial")
-    params = decision.parameters
+    decision = evaluate_plan_compatibility(key, use)
     if decision.status == "blocked":
-        status, text = "nao", f"{decision.label}: o PDPA não admite uso industrial/galpão nesta zona."
-    elif key in PORTE_ZONES:
+        status, text = "nao", f"{decision.label}: o PDPA não admite {label} nesta zona."
+    elif use == "industrial" and key in PORTE_ZONES:
         status, text = "sim", (f"{decision.label}: zona feita para empreendimentos de porte. "
-                               "Ainda exige licenca, classe de incomodidade (Anexo 9) e, em ZEEP, estudo de impacto.")
+                               "Ainda exige licença, classe de incomodidade (Anexo 9) e, em ZEEP, estudo de impacto.")
+    elif decision.status == "allowed":
+        status, text = "sim", f"{decision.label}: {label} é permitido nesta zona, respeitando os parâmetros do Anexo 6."
     else:
-        status, text = "condicionado", (f"{decision.label}: galpão e possível conforme a atividade "
-                                        "(Quadros 4B/4C) e a incomodidade (Anexo 9). Consulta previa recomendada.")
-    return {"status": status, "zone": key, "label": decision.label, "text": text, "articles": decision.articles,
-            "parameters": params, "source": SOURCES["zoneamento"], "confidence": "alta" if decision.status != "conditioned" or key in PORTE_ZONES else "media"}
+        status, text = "condicionado", (f"{decision.label}: {label} é possível conforme a atividade "
+                                        "(Quadros 4B/4C) e a incomodidade (Anexo 9). Consulta prévia recomendada.")
+    return {"status": status, "zone": key, "label": decision.label, "use": use, "text": text,
+            "articles": decision.articles, "parameters": decision.parameters, "source": SOURCES["zoneamento"],
+            "confidence": "media" if status == "condicionado" else "alta"}
 
 
-def buildable_area(lot_m2: float | None, parameters: dict) -> dict | None:
-    """Área maxima de galpão térreo pela taxa de ocupacao (faixa do Anexo 6)."""
+def buildable_area(lot_m2: float | None, parameters: dict, use: str = "industrial") -> dict | None:
+    """Projeção máxima (taxa de ocupação) e, fora do galpão térreo, área construída (coeficiente)."""
     if not lot_m2:
         return None
-    to = parameters.get("taxa_ocupacao_max") or parameters.get("taxa_ocupacao_max_range")
-    perm = parameters.get("taxa_permeabilidade_min") or parameters.get("taxa_permeabilidade_min_range")
+    to, perm = _range(parameters, "taxa_ocupacao_max"), _range(parameters, "taxa_permeabilidade_min")
     if to is None:
-        return {"text": "A zona não tem taxa de ocupacao cadastrada: consulte o Anexo 6.", "source": SOURCES["zoneamento"]}
-    lo, hi = (to, to) if isinstance(to, (int, float)) else to
+        return {"text": "A zona não tem taxa de ocupação cadastrada: consulte o Anexo 6.", "source": SOURCES["zoneamento"]}
+    lo, hi = to
     if perm is not None:
-        # Ocupacao e permeabilidade somam no maximo 100% do lote (galpão térreo).
-        perm_hi = perm if isinstance(perm, (int, float)) else perm[1]
-        hi = min(hi, 1 - perm_hi)
+        # Ocupação e permeabilidade somam no máximo 100% do lote.
+        hi = min(hi, 1 - perm[1])
         lo = min(lo, hi)
+    fmt = lambda v: f"{round(v):,}".replace(",", ".")
     out = {"min_m2": round(lot_m2 * lo), "max_m2": round(lot_m2 * hi), "taxa_ocupacao": [lo, hi],
-           "text": f"Galpão térreo de {round(lot_m2*lo):,} a {round(lot_m2*hi):,} m² (taxa de ocupacao {lo:.0%}-{hi:.0%}).".replace(",", "."),
            "source": "PDPA Anexo 6 - Quadro 2 (faixa; o valor exato depende da macroárea)"}
+    if use == "industrial":
+        out["text"] = f"Galpão térreo de {fmt(lot_m2*lo)} a {fmt(lot_m2*hi)} m² (taxa de ocupação {lo:.0%}-{hi:.0%})."
+    else:
+        out["text"] = f"Projeção no térreo de {fmt(lot_m2*lo)} a {fmt(lot_m2*hi)} m² (taxa de ocupação {lo:.0%}-{hi:.0%})."
+        ca_basic, ca_max = _range(parameters, "ca_basico"), _range(parameters, "ca_maximo")
+        if ca_basic:
+            out["area_basica_m2"] = round(lot_m2 * ca_basic[1])
+            out["text"] += f" Área construída até {fmt(lot_m2*ca_basic[1])} m² sem contrapartida (CA básico {ca_basic[1]:g})"
+            if ca_max:
+                out["area_maxima_m2"] = round(lot_m2 * ca_max[1])
+                out["text"] += f", até {fmt(lot_m2*ca_max[1])} m² com outorga onerosa (CA máximo {ca_max[1]:g})"
+            out["text"] += "."
     if perm is not None:
-        p = perm if isinstance(perm, (int, float)) else perm[1]
-        out["text"] += f" Deixe ao menos {p:.0%} do lote permeável."
+        out["text"] += f" Deixe ao menos {perm[1]:.0%} do lote permeável."
     return out
 
 
@@ -85,7 +112,7 @@ def risk_verdict(flood_class: str | None, slide_class: str | None, slope_p90: fl
             items.append(f"{name}: baixa ou não mapeada.")
     if slope_p90 is not None:
         if slope_p90 > 30:
-            items.append(f"Relevo acidentado (p90 {slope_p90:.0f}%): terraplenagem cara para laje de galpão.")
+            items.append(f"Relevo acidentado (p90 {slope_p90:.0f}%): terraplenagem e contenções encarecem a obra.")
             worst = "condicionado" if worst == "sim" else worst
         else:
             items.append(f"Relevo {'plano' if slope_p90 <= 15 else 'moderado'} (p90 {slope_p90:.0f}%).")
@@ -93,24 +120,29 @@ def risk_verdict(flood_class: str | None, slide_class: str | None, slope_p90: fl
             "confidence": "alta" if flood_class or slide_class else "media"}
 
 
-def logistics_verdict(road_m: float | None, road_name: str | None, new_nearby: int, new_nearby_m2: float) -> dict:
+def logistics_verdict(road_m: float | None, road_name: str | None, new_nearby: int, new_nearby_m2: float,
+                      use: str = "industrial") -> dict:
     items = []
     status = "sim"
     if road_m is None:
-        items.append("Distância à rodovia indisponível.")
+        items.append("Distância à via principal indisponível.")
         status = "condicionado"
     else:
-        items.append(f"{road_m/1000:.1f} km até {road_name or 'rodovia/via principal'}.")
-        if road_m > ROAD_FAR_M:
-            status = "nao"
-        elif road_m > ROAD_GOOD_M:
-            status = "condicionado"
-    if new_nearby:
-        items.append(f"{new_nearby} galpões novo(s) num raio de {DEMAND_RADIUS_M/1000:.0f} km "
-                     f"({new_nearby_m2:,.0f} m² desde 2019): há demanda por perto.".replace(",", "."))
-    else:
-        items.append(f"Nenhum galpão novo detectado num raio de {DEMAND_RADIUS_M/1000:.0f} km desde 2019.")
-    return {"status": status, "items": items, "source": f"{SOURCES['rodovias']}; {SOURCES['galpoes']}",
+        items.append(f"{road_m/1000:.1f} km até {road_name or 'via principal'}.")
+        # Rodovia perto pesa para galpão; para moradia e comércio é só informação.
+        if use == "industrial":
+            if road_m > ROAD_FAR_M:
+                status = "nao"
+            elif road_m > ROAD_GOOD_M:
+                status = "condicionado"
+    if use == "industrial":
+        if new_nearby:
+            items.append(f"{new_nearby} galpões novos num raio de {DEMAND_RADIUS_M/1000:.0f} km "
+                         f"({new_nearby_m2:,.0f} m² desde 2019): há demanda por perto.".replace(",", "."))
+        else:
+            items.append(f"Nenhum galpão novo detectado num raio de {DEMAND_RADIUS_M/1000:.0f} km desde 2019.")
+    return {"status": status, "items": items,
+            "source": SOURCES["rodovias"] + (f"; {SOURCES['galpoes']}" if use == "industrial" else ""),
             "confidence": "media"}
 
 
@@ -119,9 +151,9 @@ def overall(*verdicts: dict) -> dict:
     if "nao" in statuses:
         s, t = "nao", "Não recomendado sem resolver os pontos em vermelho."
     elif "condicionado" in statuses or "verificar" in statuses:
-        s, t = "condicionado", "Possível, com as condicoes indicadas. Faça consulta prévia na prefeitura."
+        s, t = "condicionado", "Possível, com as condições indicadas. Faça consulta prévia na prefeitura."
     else:
-        s, t = "sim", "Bom candidato para galpão. Confirme com consulta prévia e sondagem."
+        s, t = "sim", "Bom candidato para a obra. Confirme com consulta prévia e sondagem."
     return {"status": s, "text": t}
 
 
@@ -224,11 +256,11 @@ SELECT
 """
 
 
-def site_check_from_row(row: dict, lot_m2: float | None = None) -> dict:
-    zoning = zoning_verdict(row.get("zone"))
+def site_check_from_row(row: dict, lot_m2: float | None = None, use: str = "industrial") -> dict:
+    zoning = zoning_verdict(row.get("zone"), use)
     risk = risk_verdict(row.get("flood"), row.get("slide"), row.get("slope_p90"))
     logistics = logistics_verdict(row.get("road_m"), row.get("road_name"), int(row.get("new_nearby") or 0),
-                                  float(row.get("new_nearby_m2") or 0))
+                                  float(row.get("new_nearby_m2") or 0), use)
     return {"overall": overall(zoning, risk, logistics), "zoning": zoning, "risk": risk, "logistics": logistics,
-            "buildable": buildable_area(lot_m2, zoning.get("parameters", {})),
+            "use": use, "buildable": buildable_area(lot_m2, zoning.get("parameters", {}), use),
             "disclaimer": "Triagem automática. Não substitui consulta prévia, certidão de uso do solo, sondagem nem projeto."}

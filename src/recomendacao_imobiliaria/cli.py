@@ -96,6 +96,8 @@ def main() -> None:
     subparsers.add_parser("calculate-risk-signals", help="Calcula alerta de suscetibilidade territorial por H3.")
     dem_parser = subparsers.add_parser("collect-dem-slope", help="Coleta Copernicus DEM e gera declividade aproximada por H3.")
     dem_parser.add_argument("--output", default="data/risk_dem_inputs.csv")
+    dem_parser.add_argument("--source", choices=["cop-dem", "anadem"], default="cop-dem",
+                            help="cop-dem (superficie) ou anadem (terreno sem vies de vegetacao, ANA/UFRGS).")
     sar_parser = subparsers.add_parser("collect-sentinel1-water", help="Coleta Sentinel-1 RTC e estima recorrencia de agua por H3.")
     sar_parser.add_argument("--months", type=int, default=12)
     sar_parser.add_argument("--output", default="data/risk_sentinel1_inputs.csv")
@@ -468,8 +470,8 @@ def main() -> None:
 
     if args.command == "collect-dem-slope":
         from .terrain_collector import collect_dem_slope_for_grid
-        path = collect_dem_slope_for_grid(args.output)
-        print(f"Declividade DEM exportada em {path}. Importe com: imobiliaria import-risk-inputs --csv {path} --source cop_dem_glo_30")
+        path = collect_dem_slope_for_grid(args.output, source=args.source)
+        print(f"Declividade DEM exportada em {path}. Importe com: imobiliaria import-risk-inputs --csv {path} --source {'anadem_v1' if args.source == 'anadem' else 'cop_dem_glo_30'}")
         return
 
     if args.command == "collect-sentinel1-water":

@@ -107,3 +107,14 @@ Não fiz protótipo: o item 2 depende do zoneamento no banco, que estava desliga
 - Nenhum chegou a confiança alta: os 3 galpões confirmados por MS e OSM ao mesmo tempo não têm CNPJ na rua.
 - Limitação: numa avenida industrial longa (por exemplo, a Av. Prefeito Olavo Gomes de Oliveira, com 36 CNPJs), o cruzamento confirma que a região é industrial, mas não identifica a empresa do galpão.
 - O resultado é idempotente: rodar de novo desfaz a confirmação anterior e aplica a nova.
+
+## 6. "Onde construir" (Construtora)
+A página inicial do perfil Construtora avalia um terreno para **qualquer tipo de obra**: residencial, comercial, uso misto ou galpão/indústria. Para cada ponto clicado, mostra:
+- o semáforo do plano diretor para o uso escolhido;
+- a projeção máxima no térreo (taxa de ocupação) e, fora do galpão, a área construída pelo CA básico e pelo CA máximo;
+- o risco pela carta SGB e o relevo;
+- o acesso. A distância à rodovia só pesa para galpão.
+
+Os galpões novos viram uma camada opcional do mapa. A ficha do terreno sai em PDF pelo botão de impressão.
+
+**ANADEM (terreno sem vegetação), avaliado:** `collect-dem-slope --source anadem` lê só a janela do município (leitura parcial do tile 23K, 2 GB). Contra a carta SGB, a inundação ficou praticamente igual (recall de 52,3% contra 50,6%; precisão de 94,8% contra 95,7%), e o deslizamento piorou (recall de 22% contra 27%). O padrão continua sendo o Copernicus; o ANADEM fica como opção.

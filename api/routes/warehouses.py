@@ -6,6 +6,8 @@ from sqlalchemy import text
 
 from recomendacao_imobiliaria.config import load_settings
 from recomendacao_imobiliaria.db import make_engine
+from typing import Literal
+
 from recomendacao_imobiliaria.warehouse_site import DEMAND_RADIUS_M, SITE_SQL, SOURCES, site_check_from_row, zoning_verdict
 
 router = APIRouter()
@@ -63,9 +65,10 @@ def list_warehouses():
 
 @router.get("/warehouses/site-check")
 def site_check(lat: float = Query(..., ge=-23.0, le=-21.5), lon: float = Query(..., ge=-46.6, le=-45.4),
-               lot_m2: float | None = Query(None, gt=0, le=5_000_000)):
+               lot_m2: float | None = Query(None, gt=0, le=5_000_000),
+               use: Literal["residencial", "comercial", "misto", "industrial"] = "residencial"):
     try:
         rows = _query(SITE_SQL, {"lat": lat, "lon": lon, "radius": DEMAND_RADIUS_M})
     except Exception as exc:
         raise HTTPException(503, f"Camadas territoriais indisponiveis ({exc.__class__.__name__}).")
-    return {"lat": lat, "lon": lon, "lot_m2": lot_m2, **site_check_from_row(rows[0], lot_m2)}
+    return {"lat": lat, "lon": lon, "lot_m2": lot_m2, **site_check_from_row(rows[0], lot_m2, use)}

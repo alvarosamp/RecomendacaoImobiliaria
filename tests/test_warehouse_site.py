@@ -32,3 +32,13 @@ def test_overall_worst_wins():
                              "road_m": 500, "road_name": "BR-381", "new_nearby": 3, "new_nearby_m2": 9000}, 20000)
     assert r["overall"]["status"] == "sim" and r["buildable"]["max_m2"] == 17000
     assert all(r[k]["source"] for k in ("zoning", "risk", "logistics"))
+
+
+def test_residential_use_and_built_area():
+    z = zoning_verdict("ZER", "residencial")
+    assert z["status"] in ("sim", "condicionado")
+    assert zoning_verdict("ZEPAM1", "residencial")["status"] == "nao"
+    b = buildable_area(1000, zoning_verdict("ZEIS1", "residencial")["parameters"], "residencial")
+    assert b["area_basica_m2"] == 2500 and b["area_maxima_m2"] == 3000
+    r = site_check_from_row({"zone": "ZM2", "road_m": 9000}, 500, "residencial")
+    assert r["logistics"]["status"] == "sim"  # rodovia longe nao penaliza moradia

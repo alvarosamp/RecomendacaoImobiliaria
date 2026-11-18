@@ -11,7 +11,7 @@ __pycache__/
 build/
 develop-eggs/
 dist/
-frontend/node_modules/.vite/
+frontend/node_modules/
 downloads/
 eggs/
 .eggs/
@@ -216,3 +216,6 @@ hostinger.test.env
 
 # cache bruto do ViaCEP (regerável)
 data/official/bairros/viacep_cache.json
+
+# cache de consultas (regeravel)
+/cache/

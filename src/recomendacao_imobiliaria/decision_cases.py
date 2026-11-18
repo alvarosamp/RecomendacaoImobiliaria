@@ -132,6 +132,15 @@ def reason(found, why, verify, evidence):
     return dict(found=found, why=why, verify=verify, evidence=evidence)
 
 
+def _commercial_legal(area):
+    """Uso comercial pela zona do PDPA da celula; vazio quando a zona nao e conhecida."""
+    zone = (area or {}).get('zona') or (area or {}).get('zone')
+    if not zone: return {}
+    from .plan_director import evaluate_plan_compatibility
+    decision = evaluate_plan_compatibility(zone, 'comercial')
+    return {'status': decision.status, 'zone': decision.zone, 'label': decision.label}
+
+
 def evaluate_case(kind, raw, *, city_ibge=PA, project=None, territory=None, diagnosis=None, demonstration=False):
     data = MODELS[kind].model_validate(raw).model_dump(mode='json')
     reasons, gaps, actions, details = [], [], [], {}
@@ -163,7 +172,15 @@ def evaluate_case(kind, raw, *, city_ibge=PA, project=None, territory=None, diag
         if len(complete) == 2:
             a, b = complete
             ca, cb = a['financial']['scenarios'][0]['total_cost'], b['financial']['scenarios'][0]['total_cost']
-            conclusion = 'As duas propostas têm o mesmo custo total nas premissas informadas.' if ca == cb else f"{a['name'] if ca < cb else b['name']} tem menor custo total nas premissas informadas."
+            # Conclusao pelo resultado (lucro e margem), nao pelo custo: propostas podem ter areas diferentes.
+            pa, pb = a['financial']['scenarios'][0]['profit'], b['financial']['scenarios'][0]['profit']
+            ma, mb = a['financial']['scenarios'][0].get('margin_pct'), b['financial']['scenarios'][0].get('margin_pct')
+            if pa == pb: conclusion = 'As duas propostas têm o mesmo resultado base nas premissas informadas.'
+            else:
+                best, worst = (a, b) if pa > pb else (b, a)
+                conclusion = f"{best['name']} tem maior resultado base nas premissas informadas ({money(max(pa, pb))} contra {money(min(pa, pb))})."
+                if ma is not None and mb is not None and (ma > mb) != (pa > pb):
+                    conclusion += f" Atenção: {worst['name']} tem margem maior; a diferença vem do tamanho do produto."
             reasons.append(reason(f'{a["name"]}: {money(ca)}; {b["name"]}: {money(cb)}.', 'Menor custo não significa maior retorno ou aprovação do produto.', 'Conferir áreas, orçamento e preço de venda com os responsáveis.', ['proposals.0.financial', 'proposals.1.financial']))
             reasons.append(reason(f"Resultado base: {a['name']} {money(a['financial']['scenarios'][0]['profit'])}; {b['name']} {money(b['financial']['scenarios'][0]['profit'])}.",
                 'O resultado depende das áreas, despesas e valores de venda declarados.', 'Validar as referências de preço e a composição das despesas.', ['proposals.0.financial', 'proposals.1.financial']))
@@ -249,7 +266,7 @@ def evaluate_case(kind, raw, *, city_ibge=PA, project=None, territory=None, diag
         if len(data['points']) < 2: gaps.append('Registrar pelo menos dois pontos para comparar.')
         for index, point in enumerate(data['points']):
             area = next((area for area in territory or [] if area['h3_id'] == point['h3_id']), {})
-            triage = evaluate_business(data['criteria'], area, {})
+            triage = evaluate_business(data['criteria'], area, _commercial_legal(area))
             cost = round(point['rent'] + point['other_monthly_costs'], 2) if point['rent'] is not None and point['other_monthly_costs'] is not None else None
             name = point['name'] or f'Ponto {index+1}'
             pending = [key for key in ['name', 'address', 'rent', 'other_monthly_costs', 'area_m2', 'observed_competitors', 'source_note', 'reference_date', 'visit_note'] if point[key] is None or point[key] == '']

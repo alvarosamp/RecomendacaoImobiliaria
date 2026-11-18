@@ -100,3 +100,14 @@ def test_concept_margin_can_be_negative_and_risk_applied_once():
     assert abs(high["saleValue"] / calm["saleValue"] - 0.82) < 0.01  # um unico fator de risco
     s1 = _scenario(ConceptInput(**base), "casa", SCENARIOS["casa"])
     assert s1["estimatedSale"] != round(s1["cost"] * 1.18)  # nao e custo x constante
+
+
+def test_predict_provenance_and_interval():
+    from api.routes.predict import PredictRequest, _data_quality, _fallback_price, _model_interval
+    fb = _fallback_price(PredictRequest(area_m2=100, latitude=-22.23, longitude=-45.94))
+    assert fb["data_quality"] == "sem_fonte" and "ILUSTRATIVA" in fb["interval_kind"]
+    assert fb["predicted_price"] == _fallback_price(PredictRequest(area_m2=100))["predicted_price"]  # sem bonus geografico sem fonte
+    assert _data_quality({"training_source": {"kind": "csv"}}) == "nao_verificado"
+    assert _data_quality({"training_source": {"kind": "real"}}) == "anuncios_reais"
+    lo, hi, kind = _model_interval({"training_source": {"mae_holdout": 50_000, "target_median": 500_000}}, 400_000)
+    assert (round(lo), round(hi)) == (360_000, 440_000) and "holdout" in kind

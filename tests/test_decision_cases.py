@@ -54,3 +54,9 @@ def test_subcent_price_per_m2_does_not_round_denominator_to_zero():
 @pytest.mark.parametrize('data',[{'area_m2':1e-300},{'asking_price':1e-300}])
 def test_market_rejects_values_below_supported_precision(data):
     with pytest.raises(ValidationError):MODELS['mercado'].model_validate(data)
+
+
+def test_business_legal_uses_pdpa_zone():
+    from recomendacao_imobiliaria.decision_cases import _commercial_legal
+    assert _commercial_legal({'zona': 'ZER'})['status'] == 'blocked'
+    assert _commercial_legal({}) == {}

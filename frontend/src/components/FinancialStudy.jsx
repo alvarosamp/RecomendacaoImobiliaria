@@ -39,7 +39,7 @@ export function FinancialResults({ result }) {
         ['Custo total', money(item.total_cost)], ['Receita líquida de venda', money(item.net_revenue)],
         ['Lucro estimado', money(item.profit)], ['Valor presente líquido (VPL)', money(item.npv)], ['Margem sobre venda bruta', percent(item.margin_pct)],
         ['ROI do empreendimento', percent(item.roi_pct)], ['Preço de equilíbrio por m²', money(item.break_even_price_m2)],
-        ['Déficit máximo do fluxo mensal', money(item.peak_monthly_deficit)],
+        ['Déficit acumulado máximo (exposição de caixa)', money(item.peak_monthly_deficit)],
       ].map(([label, text]) => <div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl></article>)}</div>
       <details><summary>Fluxo mensal do cenário base</summary><div className="comparison-table-wrap"><table className="comparison-table"><thead><tr><th>Mês</th><th>Custos</th><th>Receita líquida</th><th>Fluxo líquido</th><th>Saldo acumulado</th></tr></thead><tbody>{result.scenarios[0].cash_flow.map(item => <tr key={item.month}><td>{item.month}</td><td>{money(item.cost)}</td><td>{money(item.revenue)}</td><td>{money(item.net)}</td><td>{money(item.cumulative)}</td></tr>)}</tbody></table></div></details>
     </>}

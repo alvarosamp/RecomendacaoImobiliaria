@@ -345,6 +345,9 @@ def train_price_model(
                 "csv": str(csv_path),
                 "rows": int(len(frame)),
                 "trained_at": pd.Timestamp.now(tz="UTC").isoformat(),
+                # Erro medio absoluto relativo (holdout) para a faixa de preco da API.
+                "mae_holdout": mae_holdout,
+                "target_median": float(np.median(y_test)) if len(y_test) else None,
             },
         },
         output,

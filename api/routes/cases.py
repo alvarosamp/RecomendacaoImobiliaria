@@ -166,10 +166,13 @@ def configured_for_pa():
     return load_settings().city_name.casefold().startswith('pouso alegre')
 
 
-def territory_for_city(city):
+def territory_for_city(city, errors=None):
     if city != PA or not configured_for_pa(): return []
     try: return projects.get_scores()
-    except Exception: return []
+    except Exception as exc:
+        # Falha de fonte nao pode parecer "sem dados": registra para o resultado.
+        if errors is not None: errors.append(f'Indicadores territoriais indisponíveis ({exc.__class__.__name__}).')
+        return []
 
 
 def source_catalog(db):
@@ -279,18 +282,19 @@ def save_case(case_id: int, payload: CaseUpdate, db: Session = Depends(get_db), 
 
 def analyze_document(record, document, db, user):
     territory, diagnosis, project = [], None, None
+    source_errors = []
     if record.project_id:
         if record.city_ibge != PA or not configured_for_pa(): raise HTTPException(422, 'A origem municipal do projeto legado precisa ser confirmada')
         project = projects.serialize(projects.owned(db, user, record.project_id))
     elif record.demonstration: project = document.get('demo_project')
     if document.get('result') and project and document['result'].get('source_project_revision') != project['revision']:
         require_task_review(document)
-    if record.kind == 'negocios' and not record.demonstration: territory = territory_for_city(record.city_ibge)
+    if record.kind == 'negocios' and not record.demonstration: territory = territory_for_city(record.city_ibge, source_errors)
     if record.kind == 'governo' and not record.demonstration and record.city_ibge == PA and configured_for_pa():
         try:
             from .government import public_service_diagnosis
             diagnosis = public_service_diagnosis('schools', document['inputs']['target_distance_m'])
-        except HTTPException: pass
+        except HTTPException as exc: source_errors.append(f'Diagnóstico de equipamentos indisponível: {exc.detail}')
     if record.demonstration and record.city_ibge == PA:
         # Isolated fixtures never enter the territorial tables or real cases.
         from recomendacao_imobiliaria.case_demos import demo_context
@@ -303,6 +307,10 @@ def analyze_document(record, document, db, user):
                   municipality_name='Pouso Alegre' if record.city_ibge == PA else municipality.name if municipality else 'Município '+record.city_ibge,
                   sources=[] if record.demonstration or record.city_ibge != PA else source_catalog(db))
     result['tables'] = presentation_tables(record.kind, result)
+    if source_errors:
+        result['source_errors'] = source_errors
+        result['summary']['gaps'].extend(source_errors)
+        result['summary']['data_status'] = 'partial'
     if record.city_ibge != PA:
         result['summary']['gaps'].append('Município sem cobertura territorial validada na Urbia; apenas informações declaradas foram consideradas.')
         result['summary']['data_status'] = 'partial'

@@ -77,7 +77,7 @@ def evaluate_financial(raw, build_area):
             'margin_pct': round(profit / gross * 100, 2) if gross else None,
             'roi_pct': round(profit / total * 100, 2) if total else None,
             'break_even_price_m2': round(total / denominator, 2) if denominator else None,
-            'peak_monthly_deficit': round(max(0, -minimum), 2), 'cash_flow': flows,
+            'peak_monthly_deficit': round(max(0, -minimum), 2), 'peak_cumulative_deficit': round(max(0, -minimum), 2), 'cash_flow': flows,
         })
     result['scenarios'] = scenarios
     return result

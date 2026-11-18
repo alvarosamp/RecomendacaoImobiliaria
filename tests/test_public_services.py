@@ -69,3 +69,14 @@ def test_route_validates_parameters_and_does_not_fallback_to_demo(monkeypatch):
     def unavailable(): raise RuntimeError('no db')
     monkeypatch.setattr(government, 'load_public_service_data', unavailable)
     assert client.get('/government/diagnosis').status_code == 503
+
+
+def test_supply_is_relative_to_population():
+    from recomendacao_imobiliaria.public_services import build_diagnosis
+    rows = [
+        {'h3_id': 'a', 'poi_school_cnt': 1, 'dist_min_school_m': 500, 'pop_estimated': 50},
+        {'h3_id': 'b', 'poi_school_cnt': 1, 'dist_min_school_m': 500, 'pop_estimated': 5000},
+        {'h3_id': 'c', 'poi_school_cnt': 2, 'dist_min_school_m': 500, 'pop_estimated': 2000},
+    ]
+    out = {r['h3_id']: r for r in build_diagnosis(rows, 'schools', 1000)['rows']}
+    assert out['b']['investigation_score'] > out['a']['investigation_score']

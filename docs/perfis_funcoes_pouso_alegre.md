@@ -34,13 +34,15 @@ Corrigido nesta rodada:
 
 - Concept Studio: a venda dos cenários não é mais o custo × constante (o ROI era circular); o piso de margem de +5% foi removido; o risco é aplicado uma única vez; cada número traz a procedência e a confiança.
 
-Pendentes (recomendo corrigir, em ordem):
-1. `predict.py:25-62,120`: R$/m² e caixa geográfica fixos; o ±12%/±18% aparece como se fosse um intervalo preditivo. `data_quality="real"` é decidido pelo nome do arquivo (`ml.py:267`).
-2. `decision_cases.py:252`: Negócios passa `legal={}`, então o alerta legal nunca dispara.
-3. `cases.py:172,183,293`: exceções engolidas fazem uma falha de fonte parecer "sem fontes".
-4. `public_services.py:37-40`: 40 pontos fixos quando a contagem é zero, cortes 70/40 arbitrários e nenhuma normalização por população.
-5. `decision_cases.py:165`: a manchete escolhe o "menor custo total" entre propostas de tamanhos diferentes.
-6. `financial_study.py:80`: `peak_monthly_deficit` é o déficit acumulado máximo.
+Corrigido na rodada seguinte:
+- `/predict`: a faixa de preço vem do erro de holdout do treino; sem esse registro, aparece marcada como "ILUSTRATIVA". "Dados reais" só vale para anúncios de `market.listings`; um CSV avulso vira "não verificado". O fallback não tem mais o bônus geográfico sem fonte e aparece como "sem fonte, confiança baixa".
+- Negócios: o alerta legal usa a zona do PDPA da célula (uso comercial).
+- Falhas de fonte (indicadores territoriais, diagnóstico de equipamentos) entram nas lacunas do caso e marcam o resultado como parcial.
+- Incorpora: a conclusão compara o resultado base (lucro), não o custo, e avisa quando a margem aponta o contrário.
+- Serviços públicos: a oferta é medida por 1.000 habitantes e comparada à mediana do município; os cortes 70/40 aparecem como convenção de triagem.
+- O fluxo de caixa ganhou `peak_cumulative_deficit`, e o rótulo passou a "déficit acumulado máximo".
+
+Pendentes: papel por perfil no backend (hoje qualquer usuário abre qualquer workflow) e teste do `/predict` com um modelo LightGBM real.
 
 ## 3. Relevo e risco em Pouso Alegre × carta SGB/CPRM (executado em 17/11/2026)
 

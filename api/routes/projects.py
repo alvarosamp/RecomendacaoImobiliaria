@@ -278,7 +278,7 @@ def render_report(project):
         if financial.get('status') == 'complete':
             lines += ['Premissas declaradas (não verificadas):', '```json', json.dumps(financial['assumptions'], ensure_ascii=False, indent=2), '```']
             for scenario in financial['scenarios']:
-                lines += [f"- {scenario['label']}: custo R$ {scenario['total_cost']}; receita líquida R$ {scenario['net_revenue']}; lucro R$ {scenario['profit']}; VPL R$ {scenario['npv']}; margem {scenario['margin_pct']}%; ROI do empreendimento {scenario['roi_pct']}%; equilíbrio R$/m² {scenario['break_even_price_m2']}; déficit mensal máximo R$ {scenario['peak_monthly_deficit']}."]
+                lines += [f"- {scenario['label']}: custo R$ {scenario['total_cost']}; receita líquida R$ {scenario['net_revenue']}; lucro R$ {scenario['profit']}; VPL R$ {scenario['npv']}; margem {scenario['margin_pct']}%; ROI do empreendimento {scenario['roi_pct']}%; equilíbrio R$/m² {scenario['break_even_price_m2']}; déficit acumulado máximo R$ {scenario['peak_monthly_deficit']}."]
         elif financial.get('missing'):
             lines += ['Premissas pendentes: ' + ', '.join(financial['missing'])]
         lines += ['- ' + limitation for limitation in financial.get('limitations', [])]

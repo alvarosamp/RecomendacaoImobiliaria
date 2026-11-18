@@ -118,6 +118,9 @@ def main() -> None:
     wh.add_argument("--write-db", action="store_true", help="Grava serie em geo.warehouse_h3.")
     iw = subparsers.add_parser("import-warehouses", help="Importa o GeoJSON de galpoes e as rodovias principais (OSM).")
     iw.add_argument("--geojson", required=True)
+    cn = subparsers.add_parser("collect-cnpj", help="Baixa CNPJ aberto (Receita) e filtra logistica/industria do municipio.")
+    cn.add_argument("--release", required=True, help="Mes da publicacao, ex.: 2026-11.")
+    subparsers.add_parser("confirm-warehouses", help="Cruza CNPJs (por rua OSM) com os galpoes novos e ajusta a confianca.")
     train_change_parser = subparsers.add_parser(
         "train-change-model",
         help="Treina o classificador de mudanca (nivel 'provavel') contra o mapa de referencia e grava em config/change_model.",
@@ -486,6 +489,14 @@ def main() -> None:
         print(f"Feicoes oficiais de suscetibilidade importadas: {count}.")
         return
 
+    if args.command == "collect-cnpj":
+        from .cnpj_collector import collect
+        print(f"Estabelecimentos filtrados: {collect(args.release)}")
+        return
+    if args.command == "confirm-warehouses":
+        from .cnpj_collector import confirm_warehouses
+        print(json.dumps(confirm_warehouses(), ensure_ascii=False))
+        return
     if args.command == "import-warehouses":
         from .warehouse_site import import_footprints, import_main_roads
         print(f"Galpoes: {import_footprints(args.geojson)}; vias principais: {import_main_roads()}")

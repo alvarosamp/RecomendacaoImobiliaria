@@ -42,7 +42,7 @@ Corrigido na rodada seguinte:
 - Serviços públicos: a oferta é medida por 1.000 habitantes e comparada à mediana do município; os cortes 70/40 aparecem como convenção de triagem.
 - O fluxo de caixa ganhou `peak_cumulative_deficit`, e o rótulo passou a "déficit acumulado máximo".
 
-Pendentes: papel por perfil no backend (hoje qualquer usuário abre qualquer workflow) e teste do `/predict` com um modelo LightGBM real.
+Acesso: o perfil é escolha de interface que o próprio usuário troca; a autorização real é por equipe (owner/editor/viewer, viewer não edita, coberto em `test_land_projects`). Pendente: teste do `/predict` com um modelo LightGBM real.
 
 ## 3. Relevo e risco em Pouso Alegre × carta SGB/CPRM (executado em 17/11/2026)
 
@@ -98,3 +98,12 @@ Não fiz protótipo: o item 2 depende do zoneamento no banco, que estava desliga
 - Telhado claro novo fora de pegadas: 124.400 m² (em pixel, ±50%). São candidatos a galpões ainda não mapeados.
 - Ajuste feito durante a validação: sem a razão SWIR/visível ≤ 1,5, o solo exposto passava como telhado (4,1 km² falsos fora das pegadas e 135 "novos").
 - Falta: inspeção visual de uma amostra (precisão) e o CSV da Receita (CNPJ, CNAE, lat, lon) para chegar à confiança alta.
+
+### Confirmação por CNPJ (Receita Federal, publicação de nov/2026)
+- `collect-cnpj --release 2026-11` encontrou 3.597 estabelecimentos ativos de logística e indústria em Pouso Alegre (SIAFI 5049).
+- Desses, 1.322 contam para confirmar galpão. Ficaram fora transporte de carga (49.30: 1.510 CNPJs, quase todos autônomos), padaria, confecção, gráfica e manutenção.
+- 844 desses 1.322 tiveram a rua localizada no OSM. A Receita não traz coordenadas, então a posição é a **rua**, não o lote.
+- `confirm-warehouses`: **21 dos 34 galpões novos** ficam a até 60 m de uma rua com CNPJ industrial ou logístico (20 de indústria, 1 de logística). A confiança subiu de baixa para média.
+- Nenhum chegou a confiança alta: os 3 galpões confirmados por MS e OSM ao mesmo tempo não têm CNPJ na rua.
+- Limitação: numa avenida industrial longa (por exemplo, a Av. Prefeito Olavo Gomes de Oliveira, com 36 CNPJs), o cruzamento confirma que a região é industrial, mas não identifica a empresa do galpão.
+- O resultado é idempotente: rodar de novo desfaz a confirmação anterior e aplica a nova.

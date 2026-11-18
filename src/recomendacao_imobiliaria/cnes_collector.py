@@ -24,7 +24,7 @@ from .db import db_engine
 log = logging.getLogger(__name__)
 
 # Código IBGE 6-dígitos do município (sem dígito verificador)
-POUSO_ALEGRE_MUN_CODE = "315180"
+POUSO_ALEGRE_MUN_CODE = "315250"  # 315180 e Pocos de Caldas
 
 # Tentativas de endpoint do site CNES (podem mudar com o tempo)
 _CNES_ENDPOINTS = [
@@ -49,12 +49,72 @@ _CNES_TIPO_MAP = {
 _NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 
 
+OPEN_DATA_URL = "https://apidadosabertos.saude.gov.br/cnes/estabelecimentos"
+# Tipos de unidade CNES: 05/07 hospital, 20/21/73 pronto atendimento, 43 farmacia.
+# 22 (consultorio isolado) fica de fora: e profissional individual, nao equipamento de saude.
+_HOSPITAL_TYPES = {5, 7, 20, 21, 73}
+_PHARMACY_TYPES = {43}
+_IGNORED_TYPES = {22}
+
+
+def parse_open_data(items: list[dict]) -> list[dict]:
+    """Converte registros da API aberta do CNES; descarta sem coordenada valida."""
+    results = []
+    for item in items:
+        kind = item.get("codigo_tipo_unidade")
+        lat, lon = item.get("latitude_estabelecimento_decimo_grau"), item.get("longitude_estabelecimento_decimo_grau")
+        if kind in _IGNORED_TYPES or not lat or not lon:
+            continue
+        subcategory = "hospital" if kind in _HOSPITAL_TYPES else "pharmacy" if kind in _PHARMACY_TYPES else "clinic"
+        results.append({"name": item.get("nome_fantasia") or item.get("nome_razao_social") or "",
+                        "subcategory": subcategory, "lat": float(lat), "lon": float(lon)})
+    return results
+
+
+# A API corta a listagem geral em 100 registros (93 sao consultorios), entao consulta por tipo.
+_OPEN_DATA_TYPES = (1, 2, 4, 5, 7, 15, 20, 21, 36, 39, 43, 50, 61, 62, 68, 69, 70, 71, 72, 73, 74, 75, 76,
+                    77, 78, 79, 80, 81, 82, 83, 84, 85)
+OPEN_DATA_PAGE = 20
+
+
+def _try_open_data(mun_code: str = POUSO_ALEGRE_MUN_CODE) -> list[dict]:
+    """API aberta do Ministerio da Saude por tipo; avisa quando um tipo bate no limite da pagina."""
+    items: dict[int, dict] = {}
+    truncated = []
+    for kind in _OPEN_DATA_TYPES:
+        offset, seen = 0, set()
+        try:
+            while True:
+                resp = requests.get(OPEN_DATA_URL, params={"codigo_municipio": mun_code, "codigo_tipo_unidade": kind,
+                                                           "status": 1, "limit": OPEN_DATA_PAGE, "offset": offset},
+                                    headers={"Accept": "application/json"}, timeout=40)
+                resp.raise_for_status()
+                page = [row for row in resp.json().get("estabelecimentos", []) if row["codigo_cnes"] not in seen]
+                if not page:
+                    break
+                seen.update(row["codigo_cnes"] for row in page)
+                items.update({row["codigo_cnes"]: row for row in page})
+                offset += OPEN_DATA_PAGE
+                time.sleep(0.1)
+        except Exception as exc:
+            log.warning("API aberta do CNES falhou no tipo %s: %s", kind, exc)
+        if len(seen) == OPEN_DATA_PAGE:
+            truncated.append(kind)
+    if truncated:
+        log.warning("CNES: tipos %s pararam em %d registros; a contagem desses tipos pode estar incompleta.",
+                    truncated, OPEN_DATA_PAGE)
+    return parse_open_data(list(items.values()))
+
+
 def _try_cnes_api(mun_code: str = POUSO_ALEGRE_MUN_CODE) -> list[dict]:
     """
     Tenta baixar estabelecimentos via API do site CNES.
     Retorna lista de dicts com {name, subcategory, lat, lon}.
     Retorna [] se a API não estiver disponível ou sem coordenadas.
     """
+    opened = _try_open_data(mun_code)
+    if opened:
+        return opened
     params = {"municipio": mun_code, "page": 0, "size": 500, "fl_ativo": "S"}
     headers = {"Accept": "application/json", "User-Agent": "recomendacao-imobiliaria/1.0"}
 

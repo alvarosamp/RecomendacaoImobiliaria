@@ -54,3 +54,14 @@ class DecisionTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_official_high_risk_is_not_hidden_by_conditioned_zone():
+    import json
+    from recomendacao_imobiliaria.decision import _priority, _risk_level
+    explain = json.dumps({"zoning": {"zona": "ZM2", "residential_plan_status": "conditioned"}})
+    assert _risk_level({"explain_json": explain, "official_risk_level": "alto"}) == "alto"
+    assert _risk_level({"explain_json": "{}", "official_risk_level": "alto"}) == "alto"
+    assert _risk_level({"explain_json": "{}", "official_risk_level": "baixo"}) == "nao_classificado"
+    assert _risk_level({"explain_json": explain, "official_risk_level": "baixo"}) == "medio"
+    assert _priority(95, "alto") == "investigar"

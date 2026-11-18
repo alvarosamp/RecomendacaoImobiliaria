@@ -73,18 +73,23 @@ def _priority_thresholds() -> dict[str, float]:
 
 
 def _risk_level(row: dict[str, object]) -> str:
+    """Pior entre a restricao legal e o risco fisico; um nunca esconde o outro."""
     explain = _parse_explain(row.get("explain_json"))
     zoning = explain.get("zoning", {}) if isinstance(explain, dict) else {}
+    physical = _physical_risk(row)
     if not zoning.get("zona"):
-        return "nao_classificado"
-    if zoning and (not zoning.get("residential_allowed", True) or not zoning.get("commercial_allowed", True)):
-        return "alto"
-    if zoning and (
-        zoning.get("residential_plan_status") == "conditioned"
-        or zoning.get("commercial_plan_status") == "conditioned"
-    ):
-        return "medio"
+        return physical if physical in {"alto", "medio"} else "nao_classificado"
+    legal = "baixo"
+    if not zoning.get("residential_allowed", True) or not zoning.get("commercial_allowed", True):
+        legal = "alto"
+    elif (zoning.get("residential_plan_status") == "conditioned"
+          or zoning.get("commercial_plan_status") == "conditioned"):
+        legal = "medio"
+    rank = {"baixo": 0, "medio": 1, "alto": 2}
+    return max(legal, physical, key=rank.__getitem__)
 
+
+def _physical_risk(row: dict[str, object]) -> str:
     # Triagem conservadora de cobertura: não substitui licença ou CAR, mas evita
     # promover corpos d'água/áreas alagadas como oportunidade imobiliária.
     cover = str(row.get("land_cover_class") or "").lower()

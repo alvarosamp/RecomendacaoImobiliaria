@@ -78,9 +78,8 @@ OPEN_DATA_PAGE = 20
 
 
 def _try_open_data(mun_code: str = POUSO_ALEGRE_MUN_CODE) -> list[dict]:
-    """API aberta do Ministerio da Saude por tipo; avisa quando um tipo bate no limite da pagina."""
+    """API aberta do Ministerio da Saude por tipo, paginando ate esgotar."""
     items: dict[int, dict] = {}
-    truncated = []
     for kind in _OPEN_DATA_TYPES:
         offset, seen = 0, set()
         try:
@@ -94,15 +93,10 @@ def _try_open_data(mun_code: str = POUSO_ALEGRE_MUN_CODE) -> list[dict]:
                     break
                 seen.update(row["codigo_cnes"] for row in page)
                 items.update({row["codigo_cnes"]: row for row in page})
-                offset += OPEN_DATA_PAGE
+                offset += 1  # a API usa offset como indice de pagina
                 time.sleep(0.1)
         except Exception as exc:
             log.warning("API aberta do CNES falhou no tipo %s: %s", kind, exc)
-        if len(seen) == OPEN_DATA_PAGE:
-            truncated.append(kind)
-    if truncated:
-        log.warning("CNES: tipos %s pararam em %d registros; a contagem desses tipos pode estar incompleta.",
-                    truncated, OPEN_DATA_PAGE)
     return parse_open_data(list(items.values()))
 
 

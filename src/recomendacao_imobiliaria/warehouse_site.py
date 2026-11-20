@@ -112,10 +112,10 @@ def risk_verdict(flood_class: str | None, slide_class: str | None, slope_p90: fl
             items.append(f"{name}: baixa ou não mapeada.")
     if slope_p90 is not None:
         if slope_p90 > 30:
-            items.append(f"Relevo acidentado (p90 {slope_p90:.0f}%): terraplenagem e contenções encarecem a obra.")
+            items.append(f"Relevo acidentado (declividade de até {slope_p90:.0f}% na maior parte do terreno): terraplenagem e contenções encarecem a obra.")
             worst = "condicionado" if worst == "sim" else worst
         else:
-            items.append(f"Relevo {'plano' if slope_p90 <= 15 else 'moderado'} (p90 {slope_p90:.0f}%).")
+            items.append(f"Relevo {'plano' if slope_p90 <= 15 else 'moderado'} (declividade de até {slope_p90:.0f}% na maior parte do terreno).")
     return {"status": worst, "items": items, "source": f"{SOURCES['risco']}; {SOURCES['relevo']}",
             "confidence": "alta" if flood_class or slide_class else "media"}
 

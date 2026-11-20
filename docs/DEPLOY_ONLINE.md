@@ -18,6 +18,7 @@ Variáveis de ambiente:
 - `CORS_ORIGINS` = `https://SEU-PROJETO.vercel.app`
 - `DEMO_REGISTRATION_CODE` = código que você passa só a quem pode criar conta
 - `ADMIN_EMAILS` = seu e-mail
+- `DEMO_PUBLIC=1` = abre o site sem login: cada visitante ganha uma conta descartável e escolhe a função no rodapé do menu. Com isso ligado, o cadastro normal continua exigindo `DEMO_REGISTRATION_CODE`.
 Porta 8000. Teste `https://SEU-BACKEND.onrender.com/health`.
 O plano grátis do Render dorme após inatividade: a primeira chamada demora cerca de 50 s. Para demonstração ao vivo, use o plano pago mais barato.
 

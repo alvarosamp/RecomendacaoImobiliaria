@@ -21,7 +21,16 @@ export function AuthProvider({ children }) {
         })
         .finally(() => setLoading(false));
     } else {
-      setLoading(false);
+      // Demonstração pública: sem token, tenta abrir uma sessão de visitante (o servidor decide se permite).
+      api.post('/auth/demo', {})
+        .then(async res => {
+          localStorage.setItem('token', res.access_token);
+          const me = await api.get('/auth/me');
+          setUser(me);
+          localStorage.setItem('user', JSON.stringify(me));
+        })
+        .catch(() => {})
+        .finally(() => setLoading(false));
     }
   }, []);
 

@@ -237,10 +237,6 @@ function Sidebar({ page, setPage, scores, isEmpty, loading, error, refreshStatus
         </div>
       </div>
 
-      <div className="sidebar-mode-panel">
-        <label className="sidebar-mode">Modo de trabalho<select value={profile} disabled={profileBusy} onChange={event => onProfileChange(event.target.value)}>{Object.entries(PROFILE_CONFIG).map(([id, config]) => <option key={id} value={id}>{config.label}</option>)}</select></label>
-      </div>
-
       {/* Keep everyday work visible; specialist tools remain available on demand. */}
       {navigation.slice(0,1).map(group=><nav key={group.label} className="sidebar-nav sidebar-primary-nav">{group.items.map(item=><button key={item.id} className={`nav-item${page===item.id?' active':''}`} onClick={()=>{if(setPage(item.id)!==false)onClose?.()}} disabled={profileBusy}><item.Icon/>{item.label}</button>)}</nav>)}
       <div className="sidebar-nav sidebar-help-nav"><button className="nav-item" aria-haspopup="dialog" onClick={onHelp}><ProductIcon name="help" size={18} className="nav-icon"/>Como usar</button></div>
@@ -248,6 +244,10 @@ function Sidebar({ page, setPage, scores, isEmpty, loading, error, refreshStatus
 
       {/* Footer */}
       <div className="sidebar-footer">
+      <div className="sidebar-mode-panel">
+        <label className="sidebar-mode">Quem é você? Escolha a função<select value={profile} disabled={profileBusy} onChange={event => onProfileChange(event.target.value)}>{Object.entries(PROFILE_CONFIG).map(([id, config]) => <option key={id} value={id}>{config.label}</option>)}</select></label>
+      </div>
+
         {/* User row */}
         <div className="sidebar-user-row">
           <div className="sidebar-user-avatar">{initials}</div>

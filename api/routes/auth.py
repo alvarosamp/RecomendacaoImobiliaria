@@ -1,5 +1,6 @@
 import datetime
 import logging
+import os
 import hashlib
 import secrets
 import time
@@ -207,6 +208,26 @@ def login(user_data: UserLogin, db = Depends(get_db)):
         data={"sub": user.email, "role": user.role}, expires_delta=access_token_expires
     )
     return {"access_token": access_token, "token_type": "bearer"}
+
+DEMO_MAX_USERS = 2000
+
+
+@router.post("/auth/demo", response_model=Token)
+def demo_session(db = Depends(get_db)):
+    """Sessao publica de demonstracao, sem senha: cada visitante recebe a propria conta descartavel."""
+    if os.getenv("DEMO_PUBLIC", "").strip().lower() not in {"1", "true", "yes"}:
+        raise HTTPException(404, "Demonstração pública desativada.")
+    if db.query(User).filter(User.email.like("demo-%@demo.urbia.local")).count() >= DEMO_MAX_USERS:
+        raise HTTPException(503, "Demonstração lotada no momento. Tente mais tarde.")
+    email = f"demo-{secrets.token_hex(8)}@demo.urbia.local"
+    user = User(name="Visitante", email=email, password_hash=get_password_hash(secrets.token_urlsafe(32)), role="client")
+    db.add(user)
+    db.flush()
+    db.add(UserWorkspace(user_id=user.id, profile="construtora"))
+    db.commit()
+    token = create_access_token({"sub": email, "role": "client"}, datetime.timedelta(hours=12))
+    return {"access_token": token, "token_type": "bearer"}
+
 
 @router.get("/auth/me", response_model=UserResponse)
 def read_users_me(current_user: User = Depends(get_current_user), db = Depends(get_db)):

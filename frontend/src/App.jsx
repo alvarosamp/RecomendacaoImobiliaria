@@ -170,7 +170,7 @@ const PROFILE_CONFIG = {
   },
   construtora: {
     label: 'Construtora', defaultPage: 'warehouses',
-    pages: ['home', 'warehouses', 'teams', 'study', 'project-compare', 'map', 'legal', 'concept', 'compare', 'reports', 'score'],
+    pages: ['home', 'warehouses', 'map', 'legal', 'cases', 'teams', 'reports'],
   },
   empreendedor: {
     label: 'Empreendedor', defaultPage: 'home',

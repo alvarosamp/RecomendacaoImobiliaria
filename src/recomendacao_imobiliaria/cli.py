@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import date
 from pathlib import Path
 
 from .demo_data import sample_areas
@@ -118,6 +119,9 @@ def main() -> None:
     wh.add_argument("--cnae-csv", default=None, help="CSV cnpj,cnae,lat,lon (Receita geocodificada).")
     wh.add_argument("--output-dir", default=None)
     wh.add_argument("--write-db", action="store_true", help="Grava serie em geo.warehouse_h3.")
+    rm = subparsers.add_parser("radar-monthly", help="Radar mensal de obras novas de grande porte (compara com a leitura anterior).")
+    rm.add_argument("--before", type=int, default=2019)
+    rm.add_argument("--after", type=int, default=date.today().year)
     iw = subparsers.add_parser("import-warehouses", help="Importa o GeoJSON de galpoes e as rodovias principais (OSM).")
     iw.add_argument("--geojson", required=True)
     cn = subparsers.add_parser("collect-cnpj", help="Baixa CNPJ aberto (Receita) e filtra logistica/industria do municipio.")
@@ -498,6 +502,10 @@ def main() -> None:
     if args.command == "confirm-warehouses":
         from .cnpj_collector import confirm_warehouses
         print(json.dumps(confirm_warehouses(), ensure_ascii=False))
+        return
+    if args.command == "radar-monthly":
+        from .warehouse_radar import run_radar
+        print(json.dumps(run_radar(args.before, args.after), ensure_ascii=False, indent=2))
         return
     if args.command == "import-warehouses":
         from .warehouse_site import import_footprints, import_main_roads

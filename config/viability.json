@@ -1,0 +1,11 @@
+{
+  "note": "Semáforo de referência: margem acima de green_above é 'sim', de yellow_from até green_above é 'condicionado', abaixo é 'nao'. Não é promessa de lucro; parâmetros ainda não validados com o mercado local.",
+  "green_above": 0.20,
+  "yellow_from": 0.10,
+  "uses": {
+    "residencial": {"sellable_share": 0.85, "other_costs_share": 0.12, "validated": false},
+    "comercial": {"sellable_share": 0.85, "other_costs_share": 0.12, "validated": false},
+    "misto": {"sellable_share": 0.85, "other_costs_share": 0.12, "validated": false},
+    "industrial": {"sellable_share": 0.85, "other_costs_share": 0.12, "validated": false}
+  }
+}

@@ -175,6 +175,54 @@ def construction_cost(buildable: dict | None, use: str) -> dict:
             "label": ref["label"], "source": ref["source"], "stale": bool(ref.get("stale")), "text": text}
 
 
+VIABILITY_CONFIG = Path(__file__).resolve().parents[2] / "config" / "viability.json"
+
+
+def viability(use: str, built_m2: float | None, land_brl: float | None, sale_brl_m2: float | None,
+              cost_brl_m2: float | None, *, sellable_share: float | None = None,
+              other_costs_share: float | None = None) -> dict:
+    """Margem estimada da obra: receita de venda menos obra (com outros custos) e terreno."""
+    if not sale_brl_m2 or not built_m2:
+        return {"available": False, "text": "Informe a área construída e o preço de venda do m² para ver a margem."}
+    if cost_brl_m2 is None:
+        return {"available": False, "text": "Informe o custo da obra por m² (o CUB já vem preenchido na ficha)."}
+    try:
+        cfg = json.loads(VIABILITY_CONFIG.read_text(encoding="utf-8"))
+        if not isinstance(cfg, dict):
+            raise ValueError("config invalida")
+    except (OSError, ValueError):
+        return {"available": False, "text": "Parâmetros de viabilidade indisponíveis no momento (arquivo de configuração ausente ou inválido)."}
+    p = (cfg.get("uses") or {}).get(use) or {}
+    share = sellable_share if sellable_share is not None else p.get("sellable_share", 0.85)
+    other = other_costs_share if other_costs_share is not None else p.get("other_costs_share", 0.12)
+    validated = bool(p.get("validated", False))
+    if share <= 0:
+        return {"available": False, "text": "Parâmetro inválido: a parcela vendável da área construída deve ser maior que zero."}
+    land = land_brl or 0
+    cost_m2 = cost_brl_m2
+    cost = built_m2 * cost_m2 * (1 + other) + land
+    revenue = built_m2 * share * sale_brl_m2
+    margin = revenue - cost
+    pct = round(margin / revenue, 6) if revenue else 0.0
+    revenue_low = revenue * 0.9
+    pct_low = round((revenue_low - cost) / revenue_low, 6) if revenue_low else 0.0
+    if pct > cfg.get("green_above", 0.20):
+        status = "sim"
+    elif pct >= cfg.get("yellow_from", 0.10):
+        status = "condicionado"
+    else:
+        status = "nao"
+    fmt = lambda v: f"{round(v):,}".replace(",", ".")
+    text = (f"Receita estimada de R$ {fmt(revenue)} contra custo de R$ {fmt(cost)}: margem de {pct * 100:.1f}%"
+            f" (R$ {fmt(margin)}). Se o preço cair 10%, a margem vai a {pct_low * 100:.1f}%. É uma estimativa, não garantia de lucro.")
+    if not validated:
+        text += " Parâmetros ainda não validados para este uso."
+    return {"available": True, "text": text, "revenue_brl": round(revenue), "cost_brl": round(cost),
+            "margin_brl": round(margin), "margin_pct": pct, "status": status,
+            "margin_pct_if_price_drops_10": pct_low,
+            "assumptions": {"sellable_share": share, "other_costs_share": other, "validated": validated}}
+
+
 def overall(*verdicts: dict) -> dict:
     statuses = [v["status"] for v in verdicts]
     if "nao" in statuses:
@@ -202,6 +250,8 @@ CREATE TABLE IF NOT EXISTS geo.warehouse_footprints (
     evidence JSONB NOT NULL DEFAULT '[]'::jsonb,
     geom geometry(Geometry, 4326) NOT NULL
 );
+ALTER TABLE geo.warehouse_footprints ADD COLUMN IF NOT EXISTS observed_at DATE NOT NULL DEFAULT CURRENT_DATE;
+ALTER TABLE geo.warehouse_footprints ADD COLUMN IF NOT EXISTS new_since_last BOOLEAN NOT NULL DEFAULT FALSE;
 CREATE INDEX IF NOT EXISTS idx_warehouse_footprints_gist ON geo.warehouse_footprints USING gist (geom);
 CREATE TABLE IF NOT EXISTS geo.main_roads (
     id BIGINT PRIMARY KEY,

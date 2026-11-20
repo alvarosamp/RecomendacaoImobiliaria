@@ -31,3 +31,18 @@ O plano grátis do Render dorme após inatividade: a primeira chamada demora cer
 - Mantenha o convite ligado enquanto o dado de preço for demonstrativo.
 - O aviso "triagem, não laudo" já sai na ficha; não prometa "terreno seguro" nos anúncios.
 - Não publique o site com `isp-demo/` nem com os CSVs sintéticos.
+
+## Radar mensal de obras
+
+Comando (leitura atual contra a anterior):
+
+```
+PYTHONPATH=src:. python -m recomendacao_imobiliaria.cli radar-monthly
+```
+
+Opções: `--before` (ano inicial da comparação, padrão 2019) e `--after` (ano final, padrão o ano corrente).
+
+- O comando **substitui** a tabela `geo.warehouse_footprints` pela leitura nova. Cada obra recebe a marca "novo desde a leitura anterior" quando não estava na leitura que já estava no banco.
+- Depois dele, rode `confirm-warehouses` para reaplicar a confirmação por CNPJ, porque a tabela foi recriada.
+- O agendamento mensal só roda sozinho quando a API e o banco estiverem online. Se estiverem fora, rode o comando à mão.
+- O radar só enxerga telhados a partir de cerca de 1.000 m². Casas isoladas não aparecem.

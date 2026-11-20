@@ -19,6 +19,10 @@ Regra: ele usa sozinho; quem acompanha só anota onde ele trava.
 | 6 | Qual informação falta para decidir comprar o terreno? (preço, aprovação, venda) | |
 | 7 | A ficha em PDF serve para mostrar a sócio ou banco? O que faltou? | |
 | 8 | Quanto pagaria por ficha? Por mês? | |
+| 9 | A margem calculada bate com a sua conta de galpão? (preencha terreno, preço de venda do m² e custo) | |
+| 10 | As obras novas do radar são reais? (abra 3 no Google Earth) | |
+
+O construtor amigo só constrói galpão: ele valida o uso industrial. Para residencial e comercial, procure um segundo construtor; esses parâmetros aparecem como não validados.
 
 ## Depois
 - Erros de zona ou parâmetro: corrigir em `config/plan_director_pouso_alegre.json`.

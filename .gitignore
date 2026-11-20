@@ -219,3 +219,4 @@ data/official/bairros/viacep_cache.json
 
 # cache de consultas (regeravel)
 /cache/
+output/deploy/

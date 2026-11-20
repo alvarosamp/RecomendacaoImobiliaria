@@ -146,6 +146,35 @@ def logistics_verdict(road_m: float | None, road_name: str | None, new_nearby: i
             "confidence": "media"}
 
 
+COST_CONFIG = Path(__file__).resolve().parents[2] / "config" / "construction_cost.json"
+TRUST = {"alta": "confirmado", "media": "provável", "baixa": "precisa de visita"}
+
+
+def trust_label(confidence: str | None) -> str:
+    """Confiança em linguagem de obra: confirmado, provável ou precisa de visita."""
+    return TRUST.get(confidence or "", "precisa de visita")
+
+
+def construction_cost(buildable: dict | None, use: str) -> dict:
+    """Custo de obra de referência (CUB) sobre a área que o plano diretor permite construir."""
+    ref = (json.loads(COST_CONFIG.read_text(encoding="utf-8")).get("references") or {}).get(use)
+    if not ref:
+        return {"available": False, "text": "Sem custo de referência verificado para este uso. Peça orçamento."}
+    area = None
+    if buildable:
+        area = buildable.get("area_basica_m2") or buildable.get("max_m2")
+    if not area:
+        return {"available": False, "text": "Informe a área do lote para estimar o custo de obra."}
+    total = round(area * ref["brl_m2"])
+    fmt = lambda v: f"{round(v):,}".replace(",", ".")
+    text = (f"Obra de {fmt(area)} m² a R$ {fmt(ref['brl_m2'])}/m² ({ref['label']}, {ref['month']}): "
+            f"cerca de R$ {fmt(total)}. Não inclui terreno, projetos, taxas nem lucro.")
+    if ref.get("stale"):
+        text += " Valor desatualizado: confira o CUB do mês."
+    return {"available": True, "area_m2": area, "brl_m2": ref["brl_m2"], "total_brl": total, "month": ref["month"],
+            "label": ref["label"], "source": ref["source"], "stale": bool(ref.get("stale")), "text": text}
+
+
 def overall(*verdicts: dict) -> dict:
     statuses = [v["status"] for v in verdicts]
     if "nao" in statuses:
@@ -261,6 +290,9 @@ def site_check_from_row(row: dict, lot_m2: float | None = None, use: str = "indu
     risk = risk_verdict(row.get("flood"), row.get("slide"), row.get("slope_p90"))
     logistics = logistics_verdict(row.get("road_m"), row.get("road_name"), int(row.get("new_nearby") or 0),
                                   float(row.get("new_nearby_m2") or 0), use)
+    buildable = buildable_area(lot_m2, zoning.get("parameters", {}), use)
+    for v in (zoning, risk, logistics):
+        v["trust"] = trust_label(v.get("confidence"))
     return {"overall": overall(zoning, risk, logistics), "zoning": zoning, "risk": risk, "logistics": logistics,
-            "use": use, "buildable": buildable_area(lot_m2, zoning.get("parameters", {}), use),
+            "use": use, "buildable": buildable, "cost": construction_cost(buildable, use),
             "disclaimer": "Triagem automática. Não substitui consulta prévia, certidão de uso do solo, sondagem nem projeto."}

@@ -1,0 +1,9 @@
+{
+  "note": "Custo unitário básico (CUB) de Minas Gerais, Sinduscon-MG. CONFIRA o mês vigente antes de usar em orçamento; o CUB é custo de obra, não inclui terreno, projetos, taxas nem lucro.",
+  "references": {
+    "residencial": {"label": "CUB R8-N (residencial multifamiliar, padrão normal)", "brl_m2": 2548.33, "month": "2026-06", "source": "Sinduscon-MG, tabela mensal reproduzida por myside.com.br/guia-imoveis/cub-mg", "stale": false},
+    "misto": {"label": "CUB R8-N (usado como aproximação para uso misto)", "brl_m2": 2548.33, "month": "2026-06", "source": "Sinduscon-MG, tabela mensal reproduzida por myside.com.br/guia-imoveis/cub-mg", "stale": false},
+    "industrial": {"label": "CUB GI (galpão industrial)", "brl_m2": 1238.72, "month": "2025-04", "source": "Sinduscon-MG, tabela de abril de 2025", "stale": true},
+    "comercial": null
+  }
+}

@@ -20,7 +20,7 @@ function Block({ title, verdict, children }) {
   return <div style={{ borderTop: '1px solid var(--border, #e5e7eb)', padding: '10px 0' }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}><strong>{title}</strong>{verdict && <Light status={verdict.status} />}</div>
     {children}
-    {verdict?.source && <small style={{ color: '#64748B', display: 'block', marginTop: 4 }}>Fonte: {verdict.source} · confiança {verdict.confidence}</small>}
+    {verdict?.source && <small style={{ color: '#64748B', display: 'block', marginTop: 4 }}>Fonte: {verdict.source} · <b>{verdict.trust || verdict.confidence}</b></small>}
   </div>
 }
 
@@ -120,6 +120,8 @@ export default function WarehousesPage() {
           <Block title={`1. O plano diretor permite ${USE_LABEL[site.use] || 'esta obra'}?`} verdict={site.zoning}><p style={{ margin: '4px 0' }}>{site.zoning.text}</p>{site.buildable && <p style={{ margin: '4px 0' }}><b>{site.buildable.text}</b></p>}</Block>
           <Block title="2. O terreno ajuda?" verdict={site.risk}><ul style={{ margin: 0, paddingLeft: 18 }}>{site.risk.items.map(x => <li key={x}>{x}</li>)}</ul></Block>
           <Block title={site.use === 'industrial' ? '3. Faz sentido logístico?' : '3. Acesso'} verdict={site.logistics}><ul style={{ margin: 0, paddingLeft: 18 }}>{site.logistics.items.map(x => <li key={x}>{x}</li>)}</ul></Block>
+          {site.cost && <Block title="4. Quanto custa construir?"><p style={{ margin: '4px 0' }}>{site.cost.text}</p>{site.cost.source && <small style={{ color: '#64748B' }}>Fonte: {site.cost.source}</small>}<small style={{ color: '#64748B', display: 'block' }}>Preço de venda do imóvel: sem dado de mercado real ainda, por isso não calculamos lucro.</small></Block>}
+          <div className="print-only"><p><b>Fontes:</b> {[site.zoning?.source, site.risk?.source, site.logistics?.source, site.cost?.source].filter(Boolean).join(' · ')}</p></div>
           <small style={{ color: '#92400E' }}>{site.disclaimer}</small>
           <button className="submit-btn no-print" style={{ marginTop: 12, width: '100%' }} onClick={() => window.print()}>Baixar ficha do terreno (PDF)</button>
         </>}

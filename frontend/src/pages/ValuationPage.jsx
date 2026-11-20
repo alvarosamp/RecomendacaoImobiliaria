@@ -41,8 +41,10 @@ export default function ValuationPage() {
       <section className="opp-card priority-investigar valuation-result" aria-live="polite">
         {!result ? <div className="empty-state"><h3>Informe os dados do imóvel</h3><p>A faixa de valor aparecerá aqui após o cálculo.</p></div> : <>
           <div className="opp-card-header"><h3>Resultado da avaliação</h3><span className="badge" style={{ background: '#EDE9FE', color: '#5B21B6' }}>{result.data_quality === 'anuncios_reais' ? 'Modelo com anúncios reais' : result.data_quality === 'demo' ? 'Modelo demonstrativo' : result.data_quality === 'nao_verificado' ? 'Modelo com dados não verificados' : 'Estimativa genérica, sem fonte'}</span></div>
+          {result.data_quality === 'anuncios_reais' ? <>
           <div className="valuation-price"><span>Valor central estimado</span><strong>{money(result.predicted_price)}</strong><small>{money(result.price_per_m2)} / m²</small></div>
-          <div className="valuation-range"><span>Faixa de referência</span><strong>{money(result.price_low)} — {money(result.price_high)}</strong>{result.interval_kind && <small>Faixa {result.interval_kind} · confiança {result.confidence}</small>}</div>
+          <div className="valuation-range"><span>Faixa de referência</span><strong>{money(result.price_low)} — {money(result.price_high)}</strong>{result.interval_kind && <small>Faixa {result.interval_kind} · confiança {result.confidence}</small>}</div></>
+          : <div className="valuation-warning"><strong>Valor não exibido</strong><br />Ainda não há anúncios ou vendas reais de Pouso Alegre na base, então qualquer número seria inventado. Use a ficha do terreno em “Onde construir” para plano diretor, risco e custo de obra.</div>}
           {result.warning && <div className="valuation-warning">{result.warning}</div>}
           {result.explain?.length > 0 && <div className="opp-uses"><h4>Como a estimativa foi calculada</h4>{result.explain.map(item => <div className="use-row" key={item}><span className="use-label">{item}</span></div>)}</div>}
           {market && (market.status === 'sem_dados'

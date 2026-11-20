@@ -42,3 +42,14 @@ def test_residential_use_and_built_area():
     assert b["area_basica_m2"] == 2500 and b["area_maxima_m2"] == 3000
     r = site_check_from_row({"zone": "ZM2", "road_m": 9000}, 500, "residencial")
     assert r["logistics"]["status"] == "sim"  # rodovia longe nao penaliza moradia
+
+
+def test_custo_de_obra_usa_cub_e_nao_inventa_para_uso_sem_referencia():
+    from recomendacao_imobiliaria.warehouse_site import buildable_area, construction_cost, trust_label
+    b = buildable_area(1000, {"taxa_ocupacao_max": 0.6, "ca_basico": 1.0}, "residencial")
+    cost = construction_cost(b, "residencial")
+    assert cost["available"] and cost["area_m2"] == 1000 and cost["total_brl"] == round(1000 * cost["brl_m2"])
+    assert construction_cost(b, "comercial")["available"] is False
+    assert construction_cost(None, "residencial")["available"] is False
+    assert construction_cost(buildable_area(1000, {"taxa_ocupacao_max": 0.6}, "industrial"), "industrial")["stale"] is True
+    assert [trust_label(c) for c in ("alta", "media", "baixa", None)] == ["confirmado", "provável", "precisa de visita", "precisa de visita"]

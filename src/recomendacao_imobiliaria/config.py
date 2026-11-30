@@ -29,9 +29,17 @@ class Settings:
     # Camada adicional de tempo real de deslocamento (ver mapbox_access.py);
     # nao e usado pelo score calibrado.
     mapbox_token: str = field(default='', repr=False)
+    # String de conexao unica (Neon/Render); quando presente, vale no lugar das PG_*.
+    database_url_override: str = field(default='', repr=False)
 
     @property
     def database_url(self) -> str:
+        if self.database_url_override:
+            url = self.database_url_override
+            for prefix in ("postgresql://", "postgres://"):
+                if url.startswith(prefix):
+                    return "postgresql+psycopg2://" + url[len(prefix):]
+            return url
         return (
             f"postgresql+psycopg2://{self.pg_user}:{self.pg_pass}"
             f"@{self.pg_host}:{self.pg_port}/{self.pg_db}"
@@ -51,6 +59,7 @@ def load_settings(env_file: str | None = None) -> Settings:
     )
 
     return Settings(
+        database_url_override=os.getenv("DATABASE_URL", "").strip(),
         pg_host=os.getenv("PG_HOST", Settings.pg_host),
         pg_port=int(os.getenv("PG_PORT", Settings.pg_port)),
         pg_db=os.getenv("PG_DB", Settings.pg_db),

@@ -220,3 +220,6 @@ data/official/bairros/viacep_cache.json
 # cache de consultas (regeravel)
 /cache/
 output/deploy/
+.env.local
+.neon
+node_modules/

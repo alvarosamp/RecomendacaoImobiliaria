@@ -8,13 +8,13 @@ function getHeaders() {
   };
 }
 
-// Token ausente/expirado em rota protegida: limpa a sessão e volta ao login.
+// Token expirado em rota protegida: limpa e recarrega (não há tela de login).
 // Rotas /auth ficam de fora (401 no login significa só senha errada).
 function checkSession(res, path) {
   if (res.status === 401 && !path.startsWith('/auth/') && localStorage.getItem('token')) {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
-    window.location.href = '/login'
+    window.location.reload()  // sem token, o app pede outra sessão de visitante
   }
 }
 

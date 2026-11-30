@@ -1,0 +1,21 @@
+# Blueprint do Render: New + > Blueprint > escolha este repositório.
+services:
+  - type: web
+    name: urbia-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    plan: free
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DEMO_PUBLIC
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL  # string "pooled" do Neon
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://urbia-pouso-alegre.vercel.app
+      - key: ADMIN_EMAILS
+        sync: false

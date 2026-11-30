@@ -3,6 +3,8 @@
 Arquitetura: **Vercel** serve o front; **Render** (ou Fly.io) roda a API com o `Dockerfile` da raiz; **Neon** guarda o Postgres com PostGIS.
 O front chama `/api/...` e o `frontend/vercel.json` repassa para a API, então não há CORS a configurar.
 
+> Atalhos: o banco carrega com `scripts/load_db_online.sh "$NEON_URL"` (precisa do `psql`) e a API sobe pelo `render.yaml` (Render: New > Blueprint). O Render lê o código do GitHub, então o branch precisa estar no GitHub antes.
+
 ## 1. Banco (Neon, plano grátis, 512 MB; os dados têm cerca de 46 MB)
 1. Crie um projeto em neon.tech e, no SQL Editor, rode `CREATE EXTENSION postgis;`.
 2. Copie a string de conexão.

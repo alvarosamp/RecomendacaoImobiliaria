@@ -4,8 +4,8 @@
     {
       "name": "api",
       "runtimeExecutable": "bash",
-      "runtimeArgs": ["-c", "PYTHONPATH=src .venv/bin/python -m uvicorn api.main:app --port 8765"],
-      "port": 8765
+      "runtimeArgs": ["-c", "DEMO_PUBLIC=1 PYTHONPATH=src:. .venv/bin/python -m uvicorn api.main:app --port 8787"],
+      "port": 8787
     },
     {
       "name": "web",

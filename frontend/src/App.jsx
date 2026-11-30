@@ -97,15 +97,6 @@ function IconLead() {
   )
 }
 
-function IconLogout() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5 14H2a1 1 0 01-1-1V2a1 1 0 011-1h3"/>
-      <path d="M10 11l4-4-4-4"/>
-      <path d="M14 7.5H5"/>
-    </svg>
-  )
-}
 
 function IconScore() {
   return <svg className="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3 15V9M9 15V3M15 15V6"/><path d="M1.5 15.5h15"/></svg>
@@ -214,7 +205,7 @@ function RefreshStatus({ status, onDismiss }) {
   )
 }
 
-function Sidebar({ page, setPage, scores, isEmpty, loading, error, refreshStatus, onRefresh, onDismissRefresh, user, profile, onProfileChange, profileBusy, onLogout, isOpen, onClose, onHelp }) {
+function Sidebar({ page, setPage, scores, isEmpty, loading, error, refreshStatus, onRefresh, onDismissRefresh, user, profile, onProfileChange, profileBusy, isOpen, onClose, onHelp }) {
   const userData = user || {}
   const navigation = getNavigation(profile)
 
@@ -255,9 +246,6 @@ function Sidebar({ page, setPage, scores, isEmpty, loading, error, refreshStatus
             <div className="sidebar-user-name">{userData.name || 'Usuário'}</div>
             <div className="sidebar-user-role">{PROFILE_CONFIG[profile].label}</div>
           </div>
-          <button className="sidebar-logout-btn" onClick={onLogout} title="Sair">
-            <IconLogout />
-          </button>
         </div>
 
         {!loading && !error && scores.length > 0 && (
@@ -285,7 +273,7 @@ function Sidebar({ page, setPage, scores, isEmpty, loading, error, refreshStatus
 }
 
 export default function App() {
-  const { user, updateProfile, logout } = useContext(AuthContext)
+  const { user, updateProfile } = useContext(AuthContext)
   const profile = getProfile(user?.role)
   const [page, setPage]     = useState(PROFILE_CONFIG[profile].defaultPage)
   const [helpOpen,setHelpOpen] = useState(false)
@@ -323,7 +311,6 @@ export default function App() {
     if(profileBusy||!canLeaveStudy())return
     setCasesKind(DECISION_JOURNEYS[guideProfile].kind);setCasesEntry(mode);setCasesNavigation(current=>current+1);setJourney(null);setPage('cases');setSidebarOpen(false);setHelpOpen(false)
   }
-  const handleLogout = () => { if (canLeaveStudy()) logout() }
 
   const [timeDates, setTimeDates]       = useState([])
   const [timeRecords, setTimeRecords]   = useState([])
@@ -441,7 +428,6 @@ export default function App() {
         profile={profile}
         onProfileChange={handleProfileChange}
         profileBusy={profileBusy}
-        onLogout={handleLogout}
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         onHelp={()=>openGuide()}

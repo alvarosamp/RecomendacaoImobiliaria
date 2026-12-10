@@ -20,6 +20,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent
 ANATEL = Path('D:/isp-data/anatel/anatel_es_rj_pb_2025_2026.csv')
+SPEED = ROOT / 'data' / 'speed' / 'ookla_fixed_es_2026q3.csv'
 CITIES = ['vitoria', 'vila-velha', 'serra', 'cariacica', 'guarapari', 'viana']
 OUT = ROOT / 'data' / 'recommend'
 
@@ -51,6 +52,30 @@ def tier(c):
     if c.get('radar'):
         return 'P2' if has_excess(c['bldg'], c['census'], c['factor']) else 'P3'
     return None
+
+
+def load_speed():
+    """Ookla Open Data (testes de velocidade de banda larga FIXA, tiles de ~610 m). Mede a internet que já existe no lugar, de qualquer operadora."""
+    if not SPEED.exists():
+        return None
+    with open(SPEED, encoding='utf-8', newline='') as f:
+        rows = list(csv.DictReader(f, delimiter=';'))
+    return dict(lat=np.array([float(r['lat']) for r in rows]), lng=np.array([float(r['lng']) for r in rows]),
+                down=np.array([float(r['down_mbps']) for r in rows]), up=np.array([float(r['up_mbps']) for r in rows]),
+                lat_ms=np.array([float(r['avg_lat_ms']) for r in rows]), tests=np.array([int(r['tests']) for r in rows]))
+
+
+def speed_at(sp, lat, lng):
+    """Tile Ookla que contém o ponto (centro do tile a no máximo ~330 m em cada eixo). None se não há testes ali."""
+    if sp is None:
+        return None
+    dy = np.abs(sp['lat'] - lat) * 111320
+    dx = np.abs(sp['lng'] - lng) * 111320 * np.cos(np.radians(lat))
+    ok = np.where((dx <= 330) & (dy <= 330))[0]
+    if not len(ok):
+        return None
+    j = ok[np.argmin(dx[ok] + dy[ok])]
+    return dict(down_mbps=float(sp['down'][j]), up_mbps=float(sp['up'][j]), latencia_ms=int(sp['lat_ms'][j]), testes=int(sp['tests'][j]))
 
 
 def competition(ibge):
@@ -105,6 +130,7 @@ def run(city):
         bl, ce = info.get(k, (0, None))
         cells[k] = dict(ix=q['ix'], iy=q['iy'], lat=q['lat'], lng=q['lng'], optico=None, radar=True, bldg=bl, census=ce,
                         evid=[f"Radar: salto VV +{q['vv_salto_db']} dB (baixa confiança)"])
+    sp = load_speed()
     out = []
     for c in cells.values():
         c['factor'] = factor
@@ -114,20 +140,27 @@ def run(city):
                                       ('edificações acima do Censo', has_excess(c['bldg'], c['census'], factor))) if ok]
             out.append(dict(ix=c['ix'], iy=c['iy'], lat=c['lat'], lng=c['lng'], prioridade=t, sinais=sinais,
                             optico=c['optico'], radar=c['radar'], edificacoes=c['bldg'], censo_2022=c['census'],
-                            novos_enderecos_est=round(excess(c['bldg'], c['census'], factor), 1), evidencias=c['evid']))
+                            novos_enderecos_est=round(excess(c['bldg'], c['census'], factor), 1), internet_atual=speed_at(sp, c['lat'], c['lng']),
+                            evidencias=c['evid']))
     out.sort(key=lambda x: (x['prioridade'], -x['novos_enderecos_est']))
     n = {p: sum(1 for x in out if x['prioridade'] == p) for p in ('P1', 'P2', 'P3')}
     novos = {p: round(sum(x['novos_enderecos_est'] for x in out if x['prioridade'] == p)) for p in n}
+    com = [x['internet_atual'] for x in out if x['internet_atual']]
+    p1p2 = [x for x in out if x['prioridade'] in ('P1', 'P2')]
+    vel = dict(fonte='Ookla Open Data, banda larga fixa, 2026 T3 (tiles de ~610 m)', celulas_com_teste_pct=round(100 * len(com) / max(1, len(out)), 1),
+               mediana_down_mbps=round(float(np.median([c['down_mbps'] for c in com])), 1) if com else None,
+               p1p2_sem_teste_pct=round(100 * sum(1 for x in p1p2 if not x['internet_atual']) / max(1, len(p1p2)), 1),
+               p1p2_abaixo_100mbps_pct=round(100 * sum(1 for x in p1p2 if x['internet_atual'] and x['internet_atual']['down_mbps'] < 100) / max(1, len(p1p2)), 1))
     res = dict(meta=dict(city=city, name=g['meta']['name'], ibge=ibge, regra=__doc__.split('Regra')[1].split('    python')[0].strip(),
                          validacao='Óptico: amostras do ES com rótulos de IA (não campo). Prioridades não foram validadas contra venda ou instalação.',
                          limitacoes=['Sem rede nem clientes da Sintercom no ES: não há distância à rede.',
                                      'Concorrência só por município (Anatel); não existe por célula em dados públicos.',
                                      'Radar sozinho erra ~1 em 5 células sem obra.']),
-               resumo=dict(celulas=n, novos_enderecos_est=novos), concorrencia=competition(ibge), celulas=out)
+               resumo=dict(celulas=n, novos_enderecos_est=novos), concorrencia=competition(ibge), velocidade=vel, celulas=out)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f'{city}.json').write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding='utf-8')
     comp = res['concorrencia']
-    print(f"{city}: P1 {n['P1']} P2 {n['P2']} P3 {n['P3']} | novos end. est. {novos} | concorrência: "
+    print(f"{city}: vel mediana {vel['mediana_down_mbps']} Mbps, P1/P2 sem teste {vel['p1p2_sem_teste_pct']}%, <100 Mbps {vel['p1p2_abaixo_100mbps_pct']}% | P1 {n['P1']} P2 {n['P2']} P3 {n['P3']} | novos end. est. {novos} | concorrência: "
           + (f"{comp['provedores']} provedores, HHI {comp['hhi']}, FTTH {comp['ftth_pct']}%" if comp else 'sem Anatel'))
 
 

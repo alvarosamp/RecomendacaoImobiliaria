@@ -285,3 +285,9 @@ Código: `radar_core.py` (puro), `radar_collect.py` (coleta por município, jane
 Taxa de obra por prioridade nos pontos amostrados (rótulos simulados por IA, não campo; n pequeno): amostra 1 P1 56% (n=9), P2 41% (n=46), P3 16% (n=77), fora 10% (n=63); amostra 2 P1 60% (n=5), P2 50% (n=48), P3 5% (n=66), fora 10% (n=59). A ordem P1 > P2 > P3 se repete nas duas amostras. A regra do radar+excesso em P2 foi definida antes de medir, mas P1 tem poucos pontos.
 
 Limites: o ES não tem rede nem clientes da Sintercom no repositório, então a lista diz onde há demanda nova, não onde a rede alcança; prioridade não foi validada contra venda ou instalação; as amostras são estratificadas (taxas não valem para o município todo).
+
+### Internet medida nos locais (Ookla Open Data, 10/12/2026)
+
+`data/speed/ookla_fixed_es_2026q3.csv` e `_2025q3.csv`: testes de velocidade de banda larga FIXA em tiles de ~610 m (bbox do ES metropolitano; lido por consulta remota, sem baixar o arquivo de 365 MB). Cada célula recomendada recebe o tile que a contém (`internet_atual`: download, upload, latência, nº de testes). Mediana de download nas células com teste: 231 a 317 Mbps nos 6 municípios; 17% (Vila Velha) a 57% (Viana) das células P1/P2 não têm nenhum teste; só 4% a 11% medem menos de 100 Mbps.
+
+**Achado honesto:** a velocidade NÃO prediz obra (rótulos de IA, não campo): células com teste >=100 Mbps têm obra em 26% (n=211), sem teste 12% (n=144), <100 Mbps 33% (n=18, IC largo). "Sem teste" não indica área nova: indica pouca gente medindo (rural/esparso). Por isso entra como contexto na tabela e **não altera a prioridade**. Limites: mede a internet de qualquer operadora (não a da Sintercom) e depende de quem rodou teste no Speedtest.

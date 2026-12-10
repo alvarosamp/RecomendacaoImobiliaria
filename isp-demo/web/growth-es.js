@@ -35,5 +35,14 @@ function gesDraw(fit){
   $('growthes-kpis').innerHTML=[['Óptico · alta',c.alta||0],['Óptico · média',c.media||0],['Óptico · baixa',c.baixa||0],['Radar · revisar depois',`${n(rs.fila)} (${(100*rs.fracao_fila).toFixed(0)}% das células)`]]
     .map(([k,v])=>`<div class="kpi"><span>${escapeHTML(k)}</span><strong>${typeof v==='number'?n(v):escapeHTML(v)}</strong></div>`).join('');
   $('growthes-legend').innerHTML=`Cores sólidas: óptico (vermelho alta, laranja média, amarelo baixa). Azul tracejado: fila do radar, ${escapeHTML(d.radar_meta.rule)}. Validação em amostras estratificadas do ES com rótulos simulados por IA (não é campo): pipeline alta+média sens. 67% / espec. 83%; com o radar 83% / 68%.`;
+  gesReco(d.recommend);
   if(fit&&pts.length)gesMap.fitBounds(pts,{padding:[20,20]});
+}
+
+function gesReco(r){
+  const el=$('growthes-reco');if(!r){el.innerHTML='';return;}
+  const k=r.concorrencia,c=r.resumo.celulas,nv=r.resumo.novos_enderecos_est;
+  const comp=k?`<p><strong>Concorrência (Anatel, ${escapeHTML(k.mes)}):</strong> ${n(k.provedores)} provedores, ${n(k.acessos)} acessos, ${k.ftth_pct}% fibra, HHI ${n(k.hhi)}. Maiores: ${k.principais.map(p=>`${escapeHTML(p.empresa)} ${p.share_pct}%`).join(', ')}. Dado por município, não por célula.</p>`:'<p>Concorrência indisponível localmente.</p>';
+  const rows=r.top.map(x=>`<tr><td><strong>${escapeHTML(x.prioridade)}</strong></td><td>${x.lat.toFixed(4)}, ${x.lng.toFixed(4)}</td><td>${n(x.novos_enderecos_est)}</td><td>${escapeHTML(x.sinais.join(' + '))}</td></tr>`).join('');
+  el.innerHTML=`<h2>Onde atacar primeiro</h2><p>P1: ${n(c.P1)} células (~${n(nv.P1)} endereços novos estimados) · P2: ${n(c.P2)} (~${n(nv.P2)}) · P3: ${n(c.P3)} (~${n(nv.P3)}). ${escapeHTML(r.meta.validacao)} ${escapeHTML(r.meta.limitacoes.join(' '))}</p>${comp}<div style="overflow:auto;max-height:320px"><table><thead><tr><th>Prioridade</th><th>Local (lat, lng)</th><th>Endereços novos est.</th><th>Sinais</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }

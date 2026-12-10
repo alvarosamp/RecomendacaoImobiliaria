@@ -277,3 +277,11 @@ Código: `radar_core.py` (puro), `radar_collect.py` (coleta por município, jane
 - **Avaliação no nível da célula (rótulos simulados por IA, não campo).** Amostra 1 (corte foi escolhido nela): radar 40%/84%, combinado 79% (67–87) / 70% (63–75). Amostra 2: pipeline 67%/83%, radar 44% (32–58) / 81% (75–86), **combinado 83% (71–91) / 68% (61–74)**, contra 86%/67% do piloto por ponto: o ganho se mantém na grade municipal.
 - **Fila:** células sem alta/média no óptico e radar forte: Vitória 18%, Vila Velha 11%, Serra 13%, Cariacica 13%, Guarapari 15%, Viana 20% das células com série. É grande porque o radar sozinho tem ~19% de falso alerta; priorizar por `vv_salto_db`. Guarapari e Viana incluem muita área rural/mata (não filtrada).
 - Limites: ~36–42 obras por amostra, ICs largos; o mapeamento do corte depende dos pontos estratificados; sem verdade de campo.
+
+## Etapa 2 · recomendação por célula (10/12/2026)
+
+`recommend.py` -> `data/recommend/<cidade>.json`; `recommend_eval.py` confere contra os rótulos. Regra explícita, sem pesos inventados: **P1** óptico alta; **P2** óptico média, ou radar forte em célula com edificações acima do Censo 2022; **P3** óptico baixa, ou radar forte sem excesso de edificações. Ordena por endereços novos estimados (edificações menos endereços do Censo corrigidos). Concorrência da Anatel entra só como contexto do município (HHI, provedores, % fibra, maiores), pois não existe por célula em dado público.
+
+Taxa de obra por prioridade nos pontos amostrados (rótulos simulados por IA, não campo; n pequeno): amostra 1 P1 56% (n=9), P2 41% (n=46), P3 16% (n=77), fora 10% (n=63); amostra 2 P1 60% (n=5), P2 50% (n=48), P3 5% (n=66), fora 10% (n=59). A ordem P1 > P2 > P3 se repete nas duas amostras. A regra do radar+excesso em P2 foi definida antes de medir, mas P1 tem poucos pontos.
+
+Limites: o ES não tem rede nem clientes da Sintercom no repositório, então a lista diz onde há demanda nova, não onde a rede alcança; prioridade não foi validada contra venda ou instalação; as amostras são estratificadas (taxas não valem para o município todo).

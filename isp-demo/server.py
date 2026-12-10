@@ -48,7 +48,9 @@ class Handler(SimpleHTTPRequestHandler):
             return
         growth = json.loads((ROOT / 'data' / 'growth' / f'{city}.json').read_text(encoding='utf-8'))
         radar = json.loads((radar_dir / f'{city}.json').read_text(encoding='utf-8'))
-        self.send_json(200, {'city': city, 'growth_meta': {k: growth['meta'][k] for k in ('name', 'generated_at', 'limitations')},
+        rec_file = ROOT / 'data' / 'recommend' / f'{city}.json'
+        rec = json.loads(rec_file.read_text(encoding='utf-8')) if rec_file.exists() else None
+        self.send_json(200, {'city': city, 'recommend': None if rec is None else {k: rec[k] for k in ('meta', 'resumo', 'concorrencia')} | {'top': rec['celulas'][:25]}, 'growth_meta': {k: growth['meta'][k] for k in ('name', 'generated_at', 'limitations')},
                              'growth_summary': growth['summary'], 'cells': growth['cells'], 'radar_meta': radar['meta'],
                              'radar_summary': radar['summary'], 'radar_queue': radar['fila']})
 

@@ -1,0 +1,41 @@
+﻿ponto;resposta;confianca;nota
+SERF-01;N;alta;vegetacao e solo
+SERF-02;N;media;casas ja existiam
+SERF-03;?;baixa;resolucao menor, bairro denso
+SERF-04;N;alta;obra fora do quadrado
+SERF-05;N;media;sitio sem mudanca clara
+SERF-06;N;baixa;densificacao sutil
+SERF-07;N;media;densificacao sutil
+SERF-08;N;media;galpao ja existia
+SERF-09;N;media;predio existente, vegetacao
+SERF-10;S;alta;conjunto residencial e galpao novos
+SERF-11;N;media;sem mudanca de edificacoes
+SERF-12;N;media;terreno vazio permanece
+SERF-13;S;media;galpao novo e terraplenagem
+SERF-14;?;baixa;galpoes alterados, nao claro
+SERF-15;S;alta;obra grande em andamento
+SERF-16;S;alta;torre e predios novos
+SERF-17;N;media;galpoes ja existiam
+SERF-18;N;media;sem nova edificacao
+SERF-19;N;baixa;painel solar, densificacao
+SERF-20;S;alta;casas novas no condominio
+SERF-21;N;alta;lago e pasto
+SERF-22;N;alta;pasto e brejo
+SERF-23;N;media;solo agricola, sem obra
+SERF-24;?;baixa;estufa trocada, pequenas estruturas
+SERF-25;N;alta;plantacao
+SERF-26;N;alta;clareira em mata
+SERF-27;S;media;predio branco novo
+SERF-28;N;media;mata, sem obra dentro
+SERF-29;N;baixa;densificacao sutil
+SERF-30;N;baixa;densificacao sutil
+SERF-31;N;baixa;sem mudanca clara
+SERF-32;N;baixa;densificacao sutil
+SERF-33;N;media;rodovia, nao edificacao
+SERF-34;S;media;galpoes novos ampliados
+SERF-35;N;media;sem nova edificacao
+SERF-36;N;alta;mangue e vegetacao
+SERF-37;N;media;densificacao sutil
+SERF-38;N;baixa;casas existentes, mudanca sutil
+SERF-39;N;media;solo exposto sem obra
+SERF-40;?;baixa;terraplenagem possivel, sem obra clara

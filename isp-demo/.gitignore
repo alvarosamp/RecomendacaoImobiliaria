@@ -1,0 +1,11 @@
+/public/
+/.vercel/
+__pycache__/
+*.pyc
+
+/data/territory-cache/
+/data/market-cache/
+/data/municipality-cache/
+
+/data/growth-cache/
+/data/field/**/folhas/

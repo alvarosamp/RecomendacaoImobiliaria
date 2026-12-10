@@ -1,0 +1,41 @@
+﻿ponto;resposta;confianca;nota
+SERE-01;N;alta;sem edificacao depois, ANTES vazio
+SERE-02;N;alta;mata e brejo
+SERE-03;N;alta;vegetacao e solo
+SERE-04;N;alta;solo preparado agricola
+SERE-05;?;baixa;galpao pequeno, ANTES vazio
+SERE-06;N;alta;mesmas construcoes
+SERE-07;?;baixa;ANTES vazio, casas existentes
+SERE-08;N;media;conjunto ja existia
+SERE-09;N;media;apenas densificacao sutil
+SERE-10;N;media;sem obra dentro
+SERE-11;S;media;pequenas edificacoes novas na encosta
+SERE-12;N;alta;mangue sem mudanca
+SERE-13;N;baixa;densificacao sutil
+SERE-14;N;alta;bairro consolidado
+SERE-15;N;alta;bairro consolidado
+SERE-16;S;alta;galpao e casas novas
+SERE-17;N;alta;pedreira sem edificacao
+SERE-18;S;alta;obras de edificios novos
+SERE-19;S;alta;galpoes novos e terraplenagem
+SERE-20;S;alta;grande obra em andamento
+SERE-21;S;media;galpoes novos e substituicoes
+SERE-22;N;media;densificacao sutil
+SERE-23;?;baixa;pequeno recinto cercado
+SERE-24;S;media;novas coberturas industriais
+SERE-25;?;baixa;predio pequeno substituido
+SERE-26;?;baixa;ANTES vazio, obra minera
+SERE-27;N;alta;eucalipto e solo
+SERE-28;N;alta;clareira vegetacao
+SERE-29;N;media;sem obra clara
+SERE-30;S;media;casas novas em lote vazio
+SERE-31;S;alta;novas casas e quadra
+SERE-32;N;alta;corte de floresta
+SERE-33;N;alta;vegetacao sazonal
+SERE-34;?;baixa;mudanca ambigua estacionamento
+SERE-35;N;media;lote vazio permanece
+SERE-36;N;baixa;terraplenagem sem obra
+SERE-37;N;alta;sem construcao dentro
+SERE-38;N;media;densificacao sutil
+SERE-39;S;baixa;telhados novos industriais
+SERE-40;S;alta;estradinha e edificacoes novas

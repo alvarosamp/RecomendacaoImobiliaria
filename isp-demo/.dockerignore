@@ -1,0 +1,12 @@
+__pycache__
+*.pyc
+tests
+data/*.csv
+data/*.geojson
+data/radar-cache-c1/
+test_*.py
+test_*.cjs
+
+data/territory-cache/
+data/market-cache/
+data/municipality-cache/

@@ -207,3 +207,73 @@ Células de 200 m com algum nível de confiança, antes (só mudança persistent
 | **Total** | **279** | **22838** | **2079** | **6762** | **13997** | **22559** | | |
 
 Leitura: o critério novo multiplica por dezenas o número de células marcadas; a confiança "baixa" (sem pegadas) é a mais sujeita a desmatamento e lavoura. Validade medida só no Rio (ver acima).
+
+## Checagem simulada por IA nos 6 municípios do ES (10/12/2026)
+
+**Atenção: rótulos de IA, não verdade de campo.** 240 pontos (40 por município: Vitória, Vila Velha, Serra, Cariacica, Guarapari, Viana), amostra estratificada (persistente / queda de vegetação com e sem pegadas / não sinalizada). Cada ponto foi lido por 2 leitores independentes, às cegas, sobre pares Wayback 2021-08-11 × 2026-11-18. Consenso = os dois concordam; discordância vira "?" (45 de 240). Acordo entre leitores: 85%. Arquivos: `data/field/<cidade>_es/leitura_*.csv`, `data/field/es_consenso.csv`; script `es_consensus.py`.
+
+Problema encontrado e corrigido: em 75 pontos o Wayback não tinha o tile de 2021 em alta resolução (ANTES vinha cinza). `field_sheets.py` agora usa o tile de resolução menor da mesma versão e marca a folha ("resolucao menor"; lista em `folhas/degradadas.txt`); esses pontos foram relidos.
+
+| Recorte | Resultado (IC90 de Wilson) |
+|---|---|
+| Alerta alta+media: sensibilidade | 55% (42-67), n=42 obras |
+| Alerta alta+media: especificidade | 82% (76-86), n=153 |
+| Obra no tipo `persistente` | 22% |
+| Obra em `vegetacao_com_pegadas` | 39% |
+| Obra em `vegetacao_sem_pegadas` | 6% |
+| Obra em `nao_sinalizada` | 19% (perdas do pipeline) |
+| Confiança alta / media / baixa | 56% / 43% / 5% com obra |
+
+Leitura: a confiança alta/média concentra obras; a baixa (queda de vegetação sem pegadas) quase não tem (5%), então serve só como "olhar depois". Cerca de 1 em 5 pontos não sinalizados tem obra segundo a IA, e é aí que o pipeline perde. Por município, n é pequeno (4 a 11 obras) e os ICs são largos.
+
+Limites: a amostra é estratificada, então sensibilidade/especificidade valem para esta amostra e não para o município inteiro; "obra nova" lida por IA em imagem de 0,5 m pode confundir densificação sutil; Guarapari e Viana têm mais "?" (11 e 7). Critério de 70% por estrato continua não atendido.
+
+### Modelo calibrado no Rio testado no ES (10/12/2026) — resultado negativo
+
+`es_model.py`: regressão logística e gradient boosting treinados nos 488 pontos oficiais do Rio (147 obras novas HISRIO, 341 controles), com 13 estatísticas espectrais da célula de 200 m + contexto (pegadas, Censo, estrato denso). Validação por blocos espaciais de ~5 km; teste nos 189 pontos do ES com consenso decidido (41 com obra, rótulos de IA).
+
+| Modelo | AUC Rio (blocos) | AUC ES | Sens. no ES com a mesma espec. do pipeline (81%) |
+|---|---|---|---|
+| Pipeline atual (alta+media) | n/a | n/a | 56% |
+| Só `frac_veg_loss_10` | 0,94 | 0,52 | 15% |
+| Logística (espectral + contexto) | 0,96 | 0,46 | 10% |
+| Gradient boosting | 0,95 | 0,51 | 12% |
+
+Conclusão: o modelo separa bem no Rio (controles do Rio são áreas consolidadas, tarefa fácil) mas **não transfere ao ES**; nesta amostra ele não supera o pipeline atual, que usa a triangulação com pegadas. Ressalva: a amostra do ES é estratificada e já concentrada em células com queda de vegetação, o que reduz a variação espectral e rebaixa qualquer AUC puramente espectral. Decisão: **não substituir o pipeline**. Para recuperar as perdas em células não sinalizadas (19% com obra segundo a IA) falta sinal novo (ex.: radar com série mensal, datas das pegadas), não mais calibração do mesmo sinal espectral.
+
+### Radar Sentinel-1 em série temporal no ES (10/12/2026)
+
+**Regra fixada ANTES da confirmação (amostra 2): radar forte = `vv_salto` > 0,85 dB (percentil 85 dos negativos da amostra 1). Combinado = pipeline alta+media OU radar forte. Nenhum ajuste depois.**
+
+`es_s1_series.py` + `es_s1_eval.py`: Sentinel-1 RTC (Planetary Computer), órbita descendente 82 (a de mais cenas em todos os municípios), 46 cenas de 2021-04 a 2026-11 por município, média da janela de 200 m por ponto, normalizada pela mediana da cena entre os pontos do município. Features por ponto: salto (melhor ponto de quebra), delta final-inicial, inclinação, ruído. 239 de 240 pontos com série válida; avaliação nos 194 pontos com consenso decidido (42 com obra). Rótulos de IA, não de campo.
+
+| Feature | AUC todos (IC90) | AUC nos não sinalizados (n=85, 16 obras) |
+|---|---|---|
+| VV delta (final - início) | 0,72 (0,64-0,80) | 0,75 |
+| VV salto | 0,70 (0,62-0,78) | 0,78 (0,67-0,88) |
+| VH inclinação | 0,67 | 0,71 |
+
+Antes, com duas épocas, a AUC do radar era 0,59 (VV): a série temporal ajuda. Combinação "pipeline alta+media OU radar forte (VV salto)" na amostra do ES: ver tabela impressa por `es_s1_eval.py`; com o radar ajustado a 85% de especificidade a sensibilidade sobe de 55% para 79%, mas a especificidade cai de 82% para 69% (a 90%: 76% / 72%). A feature e o corte foram escolhidos olhando esta mesma amostra (pequena, rótulos de IA), então o ganho está otimista; precisa de confirmação em outra amostra antes de entrar no pipeline.
+
+#### Confirmação do radar na amostra 2 do ES (10/12/2026) — regra fixada antes
+
+240 pontos novos (sem sobreposição com a amostra 1; `data/field/<cidade>_es2/`), leitura cega por 2 agentes por município (acordo A=B 79%; 62 "?"; 177 decididos, 36 com obra). Rótulos de IA, não de campo. Regra fixada antes de ver os dados: radar forte = `vv_salto` > 0,85 dB; combinado = pipeline alta+media OU radar forte. Script: `es2_eval.py`.
+
+| Regra | Sensibilidade (IC90) | Especificidade (IC90) |
+|---|---|---|
+| Pipeline alta+media | 67% (53-78) | 83% (77-88) |
+| Radar forte sozinho | 47% (34-61) | 79% (73-84) |
+| **Combinado** | **86% (74-93)** | **67% (61-73)** |
+
+Na amostra 1 o combinado deu 79% / 69%; na amostra 2, 86% / 67%: o ganho de sensibilidade (cerca de +19 a +20 pontos sobre o pipeline sozinho) se repete com o corte congelado, ao custo de cerca de 15 pontos de especificidade. AUC do radar nesta amostra: `vv_delta` 0,73, `vv_salto` 0,66. Entre os não sinalizados (n=76, 11 obras) o radar forte pega 55% (32-76).
+
+Leitura: o radar é um segundo sinal independente que recupera obras que o satélite óptico perde, mas gera mais falsos alertas. Serve como fila de "revisar depois", não como alerta de mesma confiança do óptico. Limites: rótulos de IA, amostra estratificada, ~36 obras por amostra (ICs largos). Não integrado ao `growth_core.py`.
+
+## Radar integrado como fila "revisar depois" nos 6 municípios do ES (10/12/2026)
+
+Código: `radar_core.py` (puro), `radar_collect.py` (coleta por município, janela de 200 m por célula), `radar_cut_transfer.py` e `radar_apply_cut.py`. Saída: `data/radar/<cidade>.json` (fila ordenada por `vv_salto_db`) e `<cidade>_series.npz` (todas as células). **Não altera `growth_core.py` nem os JSON de `data/growth`.**
+
+- **O corte do piloto não se transfere direto.** No piloto a normalização por cena usa a mediana de ~40 pontos; no município inteiro usa a de todas as células. O `vv_salto` por célula sai ~0,4 dB mais alto (Vitória: 25% das células passariam de 0,85 dB). Por cidade ajustou-se `salto_célula = a·salto_ponto + b` nos pontos das duas amostras (r = 0,94–0,99), SEM rótulos, e o corte 0,85 dB virou: Vitória 1,23, Vila Velha 1,33, Serra 1,04, Cariacica 1,06, Guarapari 0,90, Viana 0,80 dB.
+- **Avaliação no nível da célula (rótulos simulados por IA, não campo).** Amostra 1 (corte foi escolhido nela): radar 40%/84%, combinado 79% (67–87) / 70% (63–75). Amostra 2: pipeline 67%/83%, radar 44% (32–58) / 81% (75–86), **combinado 83% (71–91) / 68% (61–74)**, contra 86%/67% do piloto por ponto: o ganho se mantém na grade municipal.
+- **Fila:** células sem alta/média no óptico e radar forte: Vitória 18%, Vila Velha 11%, Serra 13%, Cariacica 13%, Guarapari 15%, Viana 20% das células com série. É grande porque o radar sozinho tem ~19% de falso alerta; priorizar por `vv_salto_db`. Guarapari e Viana incluem muita área rural/mata (não filtrada).
+- Limites: ~36–42 obras por amostra, ICs largos; o mapeamento do corte depende dos pontos estratificados; sem verdade de campo.

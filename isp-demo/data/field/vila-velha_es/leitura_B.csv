@@ -1,0 +1,41 @@
+﻿ponto;resposta;confianca;nota
+VILE-01;N;baixa;densificacao urbana sutil
+VILE-02;N;baixa;lote substituido por via
+VILE-03;N;baixa;densificacao sutil
+VILE-04;N;media;galpao e lote ja existiam
+VILE-05;N;baixa;lote virou estacionamento
+VILE-06;N;baixa;densificacao sutil
+VILE-07;N;baixa;densificacao sutil
+VILE-08;N;baixa;solo exposto sem obra clara
+VILE-09;N;baixa;densificacao sutil
+VILE-10;S;baixa;possiveis casas novas no lote
+VILE-11;N;media;sem edificacao nova clara
+VILE-12;S;alta;torres em obra no quadrado
+VILE-13;N;baixa;densificacao sutil
+VILE-14;S;alta;galpao novo sobre solo
+VILE-15;N;media;galpoes ja existentes
+VILE-16;N;media;sem construcao nova clara
+VILE-17;N;baixa;densificacao sutil
+VILE-18;S;media;galpao novo no lote
+VILE-19;N;alta;solo exposto sem obra
+VILE-20;N;baixa;adensamento sutil de casas
+VILE-21;N;media;sem edificacao nova
+VILE-22;N;baixa;sem mudanca clara
+VILE-23;N;baixa;mudancas ambiguas viarias
+VILE-24;N;media;densificacao sutil
+VILE-25;N;alta;barracos removidos sem obra
+VILE-26;N;media;densificacao sutil
+VILE-27;S;media;quadra esportiva e predios novos
+VILE-28;N;alta;area limpa sem obra
+VILE-29;N;alta;lago e vegetacao
+VILE-30;S;alta;quadra e edificios novos
+VILE-31;N;media;galpao novo fora do quadrado
+VILE-32;N;alta;desmatamento sem obra
+VILE-33;N;alta;pasto sem construcao
+VILE-34;N;alta;clareira sem obra
+VILE-35;?;alta;antes sem imagem
+VILE-36;?;alta;antes sem imagem
+VILE-37;?;alta;antes sem imagem
+VILE-38;N;baixa;antes parcial sem imagem
+VILE-39;?;alta;antes sem imagem
+VILE-40;?;alta;antes sem imagem

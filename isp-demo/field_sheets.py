@@ -32,6 +32,9 @@ Z = 18                      # ~0,56 m/pixel em lat -20
 VIEW_M = 400                # janela mostrada: 400 m; a célula de 200 m fica desenhada no centro
 CELL_M = 200
 _session = requests.Session()
+import threading
+LOW = {}                    # ponto -> ANTES usou resolução menor
+_tl = threading.local()       # _tl.deg = True quando algum tile caiu para resolução menor (por thread)
 
 
 def releases():
@@ -70,6 +73,18 @@ def fetch_tile(rel, z, x, y):
             time.sleep(2 * (attempt + 1))
     else:
         return Image.new('RGB', (256, 256), (60, 60, 60))
+    if r.status_code == 404:
+        # o Wayback pode não ter alta resolução (z18) naquela data/lugar: usa o tile pai (z-1, ~1,1 m/px) da MESMA versão, ampliado
+        try:
+            pr = _session.get(TILE.format(rel=rel, z=z - 1, x=x // 2, y=y // 2), timeout=60)
+        except requests.RequestException:
+            return Image.new('RGB', (256, 256), (60, 60, 60))
+        if pr.status_code == 200 and pr.headers.get('content-type', '').startswith('image'):
+            parent = Image.open(io.BytesIO(pr.content)).convert('RGB')
+            qx, qy = (x % 2) * 128, (y % 2) * 128
+            _tl.deg = True
+            return parent.crop((qx, qy, qx + 128, qy + 128)).resize((256, 256), Image.LANCZOS)
+        return Image.new('RGB', (256, 256), (60, 60, 60))
     if r.status_code != 200 or not r.headers.get('content-type', '').startswith('image'):
         return Image.new('RGB', (256, 256), (60, 60, 60))
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -97,7 +112,11 @@ def crop(rel, lat, lng):
 
 def pair(point, rel_a, rel_b):
     lat, lng = float(point['lat']), float(point['lng'])
-    a, b = crop(rel_a[1], lat, lng), crop(rel_b[1], lat, lng)
+    _tl.deg = False
+    a = crop(rel_a[1], lat, lng)
+    low_a = _tl.deg
+    LOW[point['ponto']] = low_a
+    b = crop(rel_b[1], lat, lng)
     out = Image.new('RGB', (1034, 540), (20, 20, 20))
     out.paste(a, (0, 28))
     out.paste(b, (522, 28))
@@ -106,7 +125,7 @@ def pair(point, rel_a, rel_b):
         font = ImageFont.truetype('arial.ttf', 16)
     except OSError:
         font = ImageFont.load_default()
-    d.text((6, 5), f"{point['ponto']}  ANTES (Wayback {rel_a[0]})", fill=(255, 255, 255), font=font)
+    d.text((6, 5), f"{point['ponto']}  ANTES (Wayback {rel_a[0]}){' - resolucao menor' if low_a else ''}", fill=(255, 255, 255), font=font)
     d.text((528, 5), f"DEPOIS (Wayback {rel_b[0]})", fill=(255, 255, 255), font=font)
     return out
 
@@ -125,6 +144,7 @@ def build(city, before, after):
 
     with ThreadPoolExecutor(4) as ex:
         done = list(ex.map(one, points))
+    (folder / 'degradadas.txt').write_text('\n'.join(p for p in done if LOW.get(p)), encoding='utf-8')
     rows = ''.join(f"<section><img src='{p}.png' loading='lazy'><p><b>{p}</b> — anotar no roteiro.csv: S / N / ?</p></section>" for p in done)
     (folder / 'index.html').write_text(
         f"<!doctype html><meta charset='utf-8'><title>{city} · checagem remota</title>"

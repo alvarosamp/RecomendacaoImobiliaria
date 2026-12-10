@@ -1,0 +1,31 @@
+{
+  "_nota": "Cidades onde a Sintercom atua (sem 'papel') e cidades de VALIDAÇÃO (papel = 'validacao': só entram para dar poder estatístico à comparação com a Anatel; o refresh_growth.sh as ignora). Confirmar a lista com a Sintercom e acrescentar as da PB e as demais do ES/RJ (ibge = código IBGE de 7 dígitos). 'center' é opcional: sem ele usa territory.json ou o centróide do limite do IBGE.",
+  "cities": [
+    {"id": "vitoria", "name": "Vitória", "uf": "ES", "ibge": "3205309", "center": [-20.3155, -40.3128]},
+    {"id": "vila-velha", "name": "Vila Velha", "uf": "ES", "ibge": "3205200", "center": [-20.3297, -40.2925]},
+    {"id": "serra", "name": "Serra", "uf": "ES", "ibge": "3205002", "center": [-20.1286, -40.3078]},
+    {"id": "nova-iguacu", "name": "Nova Iguaçu", "uf": "RJ", "ibge": "3303500", "center": [-22.7592, -43.4509]},
+    {"id": "rio-de-janeiro", "name": "Rio de Janeiro", "uf": "RJ", "ibge": "3304557", "center": [-22.9035, -43.2096], "_nota": "Sintercom atua no centro: depois recortar por bairros/bbox."},
+
+    {"id": "cariacica", "name": "Cariacica", "uf": "ES", "ibge": "3201308", "papel": "validacao"},
+    {"id": "guarapari", "name": "Guarapari", "uf": "ES", "ibge": "3202405", "papel": "validacao"},
+    {"id": "viana", "name": "Viana", "uf": "ES", "ibge": "3205101", "papel": "validacao"},
+    {"id": "duque-de-caxias", "name": "Duque de Caxias", "uf": "RJ", "ibge": "3301702", "papel": "validacao"},
+    {"id": "belford-roxo", "name": "Belford Roxo", "uf": "RJ", "ibge": "3300456", "papel": "validacao"},
+    {"id": "sao-joao-de-meriti", "name": "São João de Meriti", "uf": "RJ", "ibge": "3305109", "papel": "validacao"},
+    {"id": "mesquita", "name": "Mesquita", "uf": "RJ", "ibge": "3302858", "papel": "validacao"},
+    {"id": "nilopolis", "name": "Nilópolis", "uf": "RJ", "ibge": "3303203", "papel": "validacao"},
+    {"id": "queimados", "name": "Queimados", "uf": "RJ", "ibge": "3304144", "papel": "validacao"},
+    {"id": "japeri", "name": "Japeri", "uf": "RJ", "ibge": "3302270", "papel": "validacao"},
+    {"id": "itaguai", "name": "Itaguaí", "uf": "RJ", "ibge": "3302007", "papel": "validacao"},
+    {"id": "seropedica", "name": "Seropédica", "uf": "RJ", "ibge": "3305554", "papel": "validacao"},
+    {"id": "mage", "name": "Magé", "uf": "RJ", "ibge": "3302502", "papel": "validacao"},
+    {"id": "niteroi", "name": "Niterói", "uf": "RJ", "ibge": "3303302", "papel": "validacao"},
+    {"id": "sao-goncalo", "name": "São Gonçalo", "uf": "RJ", "ibge": "3304904", "papel": "validacao"},
+    {"id": "joao-pessoa", "name": "João Pessoa", "uf": "PB", "ibge": "2507507", "papel": "validacao"},
+    {"id": "campina-grande", "name": "Campina Grande", "uf": "PB", "ibge": "2504009", "papel": "validacao"},
+    {"id": "santa-rita", "name": "Santa Rita", "uf": "PB", "ibge": "2513703", "papel": "validacao"},
+    {"id": "bayeux", "name": "Bayeux", "uf": "PB", "ibge": "2501807", "papel": "validacao"},
+    {"id": "cabedelo", "name": "Cabedelo", "uf": "PB", "ibge": "2503209", "papel": "validacao"}
+  ]
+}

@@ -15,7 +15,11 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(ROOT / 'web'), **kwargs)
 
     def do_GET(self):
-        path = urlsplit(self.path).path
+        parts = urlsplit(self.path)
+        path = parts.path
+        if path == '/api/growth-es':
+            self.send_growth_es(parts.query)
+            return
         if path in ('/health', '/api/simulation', '/api/roads', '/api/radar', '/api/territory', '/api/regulations', '/api/market', '/api/companies', '/api/municipalities'):
             if path == '/health':
                 body = json.dumps({'status': 'ok', 'mode': 'synthetic-demo'}).encode()
@@ -30,6 +34,23 @@ class Handler(SimpleHTTPRequestHandler):
             self.wfile.write(body)
             return
         super().do_GET()
+
+    def send_growth_es(self, query):
+        """Dados REAIS de satélite do ES (data/growth + data/radar). Só local: não entram no pacote público do Vercel."""
+        radar_dir = ROOT / 'data' / 'radar'
+        cities = sorted(p.stem for p in radar_dir.glob('*.json') if p.stem != 'cut_transfer')
+        city = dict(x.split('=', 1) for x in query.split('&') if '=' in x).get('city')
+        if city is None:
+            self.send_json(200, {'cities': cities})
+            return
+        if city not in cities:
+            self.send_json(404, {'error': 'Cidade sem dados de satélite.'})
+            return
+        growth = json.loads((ROOT / 'data' / 'growth' / f'{city}.json').read_text(encoding='utf-8'))
+        radar = json.loads((radar_dir / f'{city}.json').read_text(encoding='utf-8'))
+        self.send_json(200, {'city': city, 'growth_meta': {k: growth['meta'][k] for k in ('name', 'generated_at', 'limitations')},
+                             'growth_summary': growth['summary'], 'cells': growth['cells'], 'radar_meta': radar['meta'],
+                             'radar_summary': radar['summary'], 'radar_queue': radar['fila']})
 
     def do_POST(self):
         if urlsplit(self.path).path != '/api/plan':
